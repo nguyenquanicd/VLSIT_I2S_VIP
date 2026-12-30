@@ -22,7 +22,13 @@ class i2s_driver extends uvm_driver #(i2s_item);
           do cfg.vif.tick(); while(cfg.vif.rst_n!==1);
           fork
             begin
-              if(req.extended_mode)
+              if(req.inj!=i2s_item::NO_FAULT) begin
+                cfg.vif.idle();
+                req.exp_chk_id=i2s_chk_pkg::CHECK_ID;
+                cfg.vif.bclk=0; cfg.vif.tick(); cfg.vif.sd='x; cfg.vif.bclk=1;
+                cfg.vif.tick();
+                cfg.vif.idle();
+              end else if(req.extended_mode)
                 cfg.vif.transfer_block(req.opt_bits_per_word, req.opt_slot_bits, req.opt_left_justified,
                                        req.words,req.masks,req.responses,req.status);
               else cfg.vif.transfer(req.left, req.right, req.result);

@@ -35,5 +35,17 @@
   "peer_features": "Selectable slot alignment and active channel masks",
   "peer_constraints": "Use 1\u201332 slots and 1\u201332 sample bits within the configured slot. Provide frame and bit clocks externally.",
   "decoder": "Stereo and TDM frame extraction",
-  "decoder_config": "Default is delayed MSB-first stereo with two 16-bit slots. For justified data clear monitor_delay."
+  "decoder_config": "Default is delayed MSB-first stereo with two 16-bit slots. For justified data clear monitor_delay.",
+  "stimulus_classes": [
+    "i2s_block_seq",
+    "i2s_stereo_seq",
+    "i2s_delayed_seq",
+    "i2s_left_justified_seq",
+    "i2s_padded_seq",
+    "i2s_error_seq"
+  ],
+  "observed_coverpoints": [
+    "active_slots"
+  ],
+  "injection": "UNKNOWN_DATA"
 }

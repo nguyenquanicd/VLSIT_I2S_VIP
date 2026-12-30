@@ -13,3 +13,34 @@ class i2s_coverage extends uvm_subscriber #(i2s_sample);
     pin_cg.sample(t.bclk,t.sd_in);
   endfunction
 endclass
+
+class i2s_transfer_coverage extends uvm_subscriber #(i2s_transfer);
+  `uvm_component_utils(i2s_transfer_coverage)
+  typedef i2s_transfer item_t;
+  // COV-I2S-OUTCOME
+  covergroup outcomes with function sample(bit aborted,bit malformed);
+    option.per_instance=1;
+    reset_abort: coverpoint aborted;
+    invalid_frame: coverpoint malformed;
+  endgroup
+  // COV-I2S-MODES
+  covergroup modes with function sample(item_t x,int unsigned n);
+    option.per_instance=1;
+    span: coverpoint n {
+      bins zero={0}; bins single={1}; bins short_block={[2:4]};
+      bins medium_block={[5:16]}; bins long_block={[17:$]};
+    }
+    cp_active_slots: coverpoint $countones(x.active_slots) { option.auto_bin_max=16; }
+    by_length: cross cp_active_slots,span;
+  endgroup
+  function new(string name,uvm_component parent);
+    super.new(name,parent);
+    outcomes=new();
+    modes=new();
+  endfunction
+  virtual function void write(item_t t);
+    outcomes.sample(t.aborted_by_reset,t.malformed);
+    if(t.aborted_by_reset || t.malformed) return;
+    modes.sample(t,t.words.size());
+  endfunction
+endclass

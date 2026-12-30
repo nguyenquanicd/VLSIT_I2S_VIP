@@ -11,4 +11,6 @@ interface i2s_checker(
     $rose(bclk) |-> !$isunknown({ws,sd})) else $error(i2s_chk_pkg::CHECK_ID);
   c_i2s_activity: cover property (@(posedge clk) disable iff (rst_n!==1'b1)
     $rose(bclk));
-endinterface
+  c_i2s_fault_condition: cover property (@(posedge clk) disable iff (rst_n!==1'b1)
+     ($rose(bclk)));
+ endinterface
