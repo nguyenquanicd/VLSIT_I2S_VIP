@@ -52,5 +52,7 @@
     "i2s_tdm_frame_seq",
     "i2s_chain_seq"
   ],
-  "monitor_extension": "Word-select alignment"
+  "monitor_extension": "Word-select alignment",
+  "responder_api": "post_key",
+  "responder_policy": "Slot-mask-specific frames"
 }

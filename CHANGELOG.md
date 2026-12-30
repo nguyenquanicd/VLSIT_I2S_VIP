@@ -57,3 +57,10 @@ See [multi-step UVM operations](spec/services.md) for command fields and an exam
 The active slot mask is clipped to monitor_slots. Set strict_ws for undelayed stereo or TDM framing. In stereo the level alternates by slot. In TDM the sync pulse occupies the first bit of the first slot. Both honor monitor_invert_ws. Delayed framing uses the existing edge decoder.
 
 Runtime qualification remains deferred.
+
+
+## Slot-mask-specific frames
+
+Key by active_slot_mask. A matching packet provides one return frame indexed by physical slot. A miss consumes the regular policy. Preload before the frame sync edge.
+
+See [response policy and reset behavior](spec/responder.md).
