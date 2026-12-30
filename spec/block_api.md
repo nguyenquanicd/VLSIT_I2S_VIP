@@ -1,0 +1,17 @@
+# I2S block API
+
+Stereo streams with 8–32 bit samples, zero padding and 8–32 bit slots, Philips or left-justified alignment and duplex capture. Reference profile — NXP UM11732.
+
+Create a i2s_seq and assign transaction = i2s_item::type_id::create("request") on that sequence. Set transaction.extended_mode to 1. Fill transaction.words and optional masks using push_back before starting on the active sequencer. Each entry is a 32-bit four-state value. Set the scalar options explicitly as needed. These options are independent of the original single-request fields.
+
+Supply pairs of right-aligned left and right samples. Bit depth cannot exceed slot width. The serial receiver returns one value per slot. Keep alignment unchanged between adjacent requests.
+
+| Transaction field | Initial value |
+|---|---|
+| opt_bits_per_word | 16 |
+| opt_slot_bits | 16 |
+| opt_left_justified | 0 |
+
+Status 0 indicates task completion, 1 rejects an invalid option or length, 2 reports a bus or frame error, 3 reports busy or arbitration loss, and 4 reports reset or watchdog expiry. Inspect responses and words after the sequence finishes. A partial result following reset is invalid. Increase cfg.max_cycles for long transfers.
+
+Deferred scope — No TDM, clock recovery or target clock role. This is an unqualified source extension. Pin samples are available through monitor.samples. They do not constitute a protocol decoder or compliance evidence.

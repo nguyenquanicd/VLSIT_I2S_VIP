@@ -31,4 +31,5 @@ interface i2s_if(input logic clk, rst_n);
     input rst_n, bclk, ws, sd, sd_in;
   endclocking
   i2s_checker u_checker (.*);
+  `include "i2s_block.svh"
 endinterface

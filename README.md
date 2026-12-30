@@ -2,7 +2,7 @@
 
 **Development preview · NOT_RUN · no approved gates**
 
-Stereo 16-bit Philips I2S, continuous WS phase across calls. Deferred scope includes TDM and variable slot size.
+Stereo streams with 8–32 bit samples, zero padding and 8–32 bit slots, Philips or left-justified alignment and duplex capture. Deferred scope includes No TDM, clock recovery or target clock role.
 
 [Draft contract](spec/i2s_vip_spec.md) · [Interface and transfer task](hdl/i2s_if.sv) · [Active example](examples/quickstart/i2s_quickstart.sv) · [Passive example](examples/passive/i2s_passive.sv)
 
@@ -13,3 +13,7 @@ The sample stream is agent.monitor.samples. The item test checks constructor def
 [Checker](hdl/i2s_checker.sv) · [Preview configuration](spec/vip_config.json) · [Parent catalog](https://github.com/nguyenquanicd/VLSIT_OPEN_VIP_CORE)
 
 The preview configuration documents the source interface. It has not been approved as a flow input. The self-test covers item construction only. The shared base snapshot comes from VLSIT_ASIC_VIP_DESIGN_AI_FLOW d27f1da35e6d.
+
+## Extended transfers
+
+[Block API, protocol options and limitations](spec/block_api.md) · Development source, verification deferred.
