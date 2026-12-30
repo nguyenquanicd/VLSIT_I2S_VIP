@@ -1,0 +1,4 @@
++incdir+hdl
+hdl/i2s_chk_pkg.sv
+hdl/i2s_checker.sv
+hdl/i2s_if.sv

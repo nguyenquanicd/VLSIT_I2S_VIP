@@ -1,0 +1,4 @@
+`ifndef I2S_VIP_DEFINES_SVH
+`define I2S_VIP_DEFINES_SVH
+`define I2S_VIP_CHECK_ID "I2S_001"
+`endif

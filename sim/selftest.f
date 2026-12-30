@@ -1,0 +1,11 @@
++incdir+uvm
++incdir+uvm/seq
++incdir+hdl
+hdl/i2s_chk_pkg.sv
+hdl/i2s_checker.sv
+hdl/i2s_if.sv
+uvm/i2s_vip_pkg.sv
+selftest/tests/i2s_item_test.sv
++incdir+selftest
+selftest/i2s_st_pkg.sv
+selftest/i2s_st_tb_top.sv

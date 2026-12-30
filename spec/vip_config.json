@@ -1,0 +1,23 @@
+{
+  "id": "009",
+  "tag": "i2s",
+  "protocol": "I2S",
+  "scope": "Stereo 16-bit Philips I2S, continuous WS phase across calls",
+  "deferred": "TDM and variable slot size",
+  "outputs": {
+    "bclk": 1,
+    "ws": 1,
+    "sd": 1
+  },
+  "inputs": {
+    "sd_in": 1
+  },
+  "request": {
+    "left": 16,
+    "right": 16
+  },
+  "qualification": "NOT_RUN",
+  "approved_gates": [],
+  "schema": "vlsit_preview/1",
+  "status": "UNQUALIFIED"
+}
