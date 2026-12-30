@@ -41,22 +41,32 @@ interface i2s_responder_if  (
     sd_return=0;
   endtask
 
+  bit right_justified,lsb_first,invert_ws;
+  int unsigned active_slot_mask='1;
   task automatic respond();
     packet q,r;
-    if(tdm) @(posedge ws); else @(negedge ws);
+    if(!slots || slots>32 || !sample_bits || sample_bits>32 || slot_bits<sample_bits)
+      $fatal(1,"Audio frame format");
+    if(tdm^invert_ws) @(posedge ws); else @(negedge ws);
     if(one_bit_delay) @(negedge bclk);
     q=new(); next_reply(r);
     for(int slot=0;slot<slots;slot++) begin
       logic [31:0] v;
       v=0;
       for(int j=0;j<slot_bits;j++) begin
-        sd_return=j<sample_bits?(r.word(slot)>>(sample_bits-j-1))&1:0;
-        @(posedge bclk); if(j<sample_bits) v[sample_bits-j-1]=sd;
+        int pos,index;
+        pos=j-(right_justified?slot_bits-sample_bits:0);
+        index=lsb_first?pos:int'(sample_bits)-pos-1;
+        sd_return=0;
+        if(active_slot_mask[slot] && pos>=0 && pos<sample_bits)
+          sd_return=(r.word(slot)>>index)&1;
+        @(posedge bclk);
+        if(active_slot_mask[slot] && pos>=0 && pos<sample_bits) v[index]=sd;
         if(j+1<slot_bits || slot+1<slots) @(negedge bclk);
       end
       q.data.push_back(v);
     end
-    requests.put(q);
+    q.mask.push_back(active_slot_mask); q.count=slots; requests.put(q);
   endtask
 
   task automatic serve();

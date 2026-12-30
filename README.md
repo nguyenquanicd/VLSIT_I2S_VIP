@@ -47,3 +47,8 @@ See the [advanced mode API and configuration](spec/modes.md). Runtime qualificat
 ## Closed-loop PLL with measured tuning, jitter and time error
 
 See the [combined mode API](spec/combinations.md). Runtime qualification is deferred.
+
+
+## Selectable slot alignment and active channel masks
+
+See the [peer and monitor API](spec/peer_modes.md). Runtime qualification is deferred.
