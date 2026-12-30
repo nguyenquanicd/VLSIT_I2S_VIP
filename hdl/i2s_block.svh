@@ -27,3 +27,20 @@ task automatic transfer_block(
   end
   end
 endtask
+
+
+task automatic tdm_frame(input int unsigned width,input logic [31:0] slots[$],
+                         output logic [31:0] received[$]);
+  logic [31:0] v;
+  if(width<1 || width>32) $fatal(1,"TDM width");
+  received.delete(); bclk=0; ws=0; tick();
+  foreach(slots[i]) begin
+    v=0;
+    for(int j=width-1;j>=0;j--) begin
+      ws=(i==0 && j==width-1); sd=slots[i][j]; tick(); bclk=1;
+      v[j]=sd_in; tick(); bclk=0;
+    end
+    received.push_back(v);
+  end
+  ws=0;
+endtask

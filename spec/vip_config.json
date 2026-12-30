@@ -3,7 +3,7 @@
   "tag": "i2s",
   "protocol": "I2S",
   "scope": "Stereo streams with 8\u201332 bit samples, zero padding and 8\u201332 bit slots, Philips or left-justified alignment and duplex capture",
-  "deferred": "No TDM, clock recovery or target clock role",
+  "deferred": "No analog PLL or jitter model.",
   "outputs": {
     "bclk": 1,
     "ws": 1,
@@ -25,5 +25,7 @@
     "opt_bits_per_word": "16",
     "opt_slot_bits": "16",
     "opt_left_justified": "0"
-  }
+  },
+  "responder": "External-clock receiver and transmitter with WS alignment, frame sync and configurable TDM slot count",
+  "role_extension": "External clock role and multi-slot TDM"
 }

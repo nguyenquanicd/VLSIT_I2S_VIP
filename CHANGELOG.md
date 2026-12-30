@@ -5,3 +5,8 @@ Initial unverified initiator and pin monitor preview.
 ## Unreleased block API
 
 Stereo streams with 8–32 bit samples, zero padding and 8–32 bit slots, Philips or left-justified alignment and duplex capture. Verification deferred.
+
+
+## Responder extension
+
+External-clock receiver and transmitter with WS alignment, frame sync and configurable TDM slot count. [Integration and limitations](spec/responder.md). Verification deferred.

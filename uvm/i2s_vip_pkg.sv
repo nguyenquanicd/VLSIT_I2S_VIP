@@ -9,4 +9,5 @@ package i2s_vip_pkg;
   `include "i2s_coverage.svh"
   `include "i2s_agent.svh"
   `include "i2s_seq.svh"
+  `include "i2s_responder.svh"
 endpackage

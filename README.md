@@ -2,7 +2,7 @@
 
 **Development preview · NOT_RUN · no approved gates**
 
-Stereo streams with 8–32 bit samples, zero padding and 8–32 bit slots, Philips or left-justified alignment and duplex capture. Deferred scope includes No TDM, clock recovery or target clock role.
+Stereo streams with 8–32 bit samples, zero padding and 8–32 bit slots, Philips or left-justified alignment and duplex capture. See [current limits](spec/responder.md).
 
 [Draft contract](spec/i2s_vip_spec.md) · [Interface and transfer task](hdl/i2s_if.sv) · [Active example](examples/quickstart/i2s_quickstart.sv) · [Passive example](examples/passive/i2s_passive.sv)
 
@@ -17,3 +17,13 @@ The preview configuration documents the source interface. It has not been approv
 ## Extended transfers
 
 [Block API, protocol options and limitations](spec/block_api.md) · Development source, verification deferred.
+
+
+## Responder extension
+
+External-clock receiver and transmitter with WS alignment, frame sync and configurable TDM slot count. [Integration and limitations](spec/responder.md). Verification deferred.
+
+
+Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
+
+**Current limits** — No analog PLL or jitter model.
