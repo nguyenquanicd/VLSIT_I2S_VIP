@@ -153,7 +153,8 @@ class i2s_monitor extends uvm_monitor;
   function void new_frame();
     if(frame!=null) begin frame.malformed=1; publish(frame); end
     frame=begin_transfer("frame");
-    frame.active_slots=cfg.monitor_mask; slot=0; pos=0;
+    frame.active_slots=cfg.monitor_mask & (32'hffffffff>>(32-cfg.monitor_slots));
+    slot=0; pos=0;
   endfunction
   function void decode_step(i2s_sample p);
 
@@ -168,6 +169,14 @@ class i2s_monitor extends uvm_monitor;
        cfg.monitor_width>32 || cfg.monitor_width>cfg.monitor_slot_bits) return;
     if(start_frame && !cfg.monitor_delay) new_frame();
     if(frame!=null) begin
+      if($isunknown(p.ws)) begin frame.malformed=1; frame.reason="unknown word select"; end
+      if(cfg.strict_ws && !cfg.monitor_delay) begin
+        bit expected_ws;
+        expected_ws=cfg.monitor_tdm?(slot==0 && pos==0):slot[0];
+        if(p.ws!==(expected_ws^cfg.monitor_invert_ws)) begin
+          frame.malformed=1; frame.reason="word select alignment";
+        end
+      end
       if(pos==0) begin frame.words.push_back(0); frame.returned.push_back(0); end
       at=pos-(cfg.monitor_right?cfg.monitor_slot_bits-cfg.monitor_width:0);
       index=cfg.monitor_lsb?at:int'(cfg.monitor_width)-1-at;

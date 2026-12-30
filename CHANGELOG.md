@@ -50,3 +50,10 @@ See [sequence classes and monitor coverage](spec/stimulus.md). Runtime qualifica
 ## Sequenced operations
 
 See [multi-step UVM operations](spec/services.md) for command fields and an example.
+
+
+## Word-select alignment
+
+The active slot mask is clipped to monitor_slots. Set strict_ws for undelayed stereo or TDM framing. In stereo the level alternates by slot. In TDM the sync pulse occupies the first bit of the first slot. Both honor monitor_invert_ws. Delayed framing uses the existing edge decoder.
+
+Runtime qualification remains deferred.

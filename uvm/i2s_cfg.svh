@@ -5,6 +5,7 @@ class i2s_cfg extends uvm_object;
   int unsigned max_cycles=200000;
 
   int unsigned monitor_slots=2,monitor_width=16,monitor_slot_bits=16;
+  bit strict_ws=0;
   bit monitor_tdm,monitor_invert_ws,monitor_right,monitor_lsb,monitor_delay=1;
   bit [31:0] monitor_mask='1;
   int unsigned drain_time_ns=0,decode_limit=200000;

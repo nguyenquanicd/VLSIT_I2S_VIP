@@ -33,3 +33,8 @@ See [target behavior](peer_modes.md), [combined transfers](combinations.md), [ad
 ## Status
 
 Design reference — NXP UM11732 plus integration clock model. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.
+
+
+## Word-select alignment
+
+The active slot mask is clipped to monitor_slots. Set strict_ws for undelayed stereo or TDM framing. In stereo the level alternates by slot. In TDM the sync pulse occupies the first bit of the first slot. Both honor monitor_invert_ws. Delayed framing uses the existing edge decoder.
