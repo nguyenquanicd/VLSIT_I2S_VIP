@@ -33,5 +33,7 @@
   "advanced_modes": "Charge-pump PLL clock synthesis",
   "combinations": "Closed-loop PLL with measured tuning, jitter and time error",
   "peer_features": "Selectable slot alignment and active channel masks",
-  "peer_constraints": "Use 1\u201332 slots and 1\u201332 sample bits within the configured slot. Provide frame and bit clocks externally."
+  "peer_constraints": "Use 1\u201332 slots and 1\u201332 sample bits within the configured slot. Provide frame and bit clocks externally.",
+  "decoder": "Stereo and TDM frame extraction",
+  "decoder_config": "Default is delayed MSB-first stereo with two 16-bit slots. For justified data clear monitor_delay."
 }
