@@ -26,7 +26,7 @@ External-clock receiver and transmitter with WS alignment, frame sync and config
 
 Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-**Current limits** — Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs.
+**Current limits** — Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.
 
 
 ## Extended profile
@@ -37,3 +37,8 @@ Call tdm_frame(width,slots,received) with one word per slot. For this framing us
 ## Measured clock time-error replay
 
 See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.
+
+
+## Charge-pump PLL clock synthesis
+
+See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.

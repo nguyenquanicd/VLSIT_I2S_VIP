@@ -20,3 +20,8 @@ Behavioral fractional audio clock tracker and injected jitter. See [integration 
 ## Measured clock time-error replay
 
 See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.
+
+
+## Charge-pump PLL clock synthesis
+
+See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.

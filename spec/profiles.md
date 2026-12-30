@@ -6,7 +6,7 @@ Before run_clock call load_tie with whitespace-separated time-interval errors in
 
 ## Integration
 
-Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs.
+Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.
 
 Use sim/i2s_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -19,3 +19,8 @@ See [earlier extensions](extensions.md), [responder](responder.md) and [transfer
 ## Status
 
 Design reference — NXP UM11732 plus integration clock model. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.
+
+
+## Charge-pump PLL clock synthesis
+
+See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.

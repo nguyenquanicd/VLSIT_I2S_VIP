@@ -3,7 +3,7 @@
   "tag": "i2s",
   "protocol": "I2S",
   "scope": "Stereo streams with 8\u201332 bit samples, zero padding and 8\u201332 bit slots, Philips or left-justified alignment and duplex capture",
-  "deferred": "Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs.",
+  "deferred": "Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.",
   "outputs": {
     "bclk": 1,
     "ws": 1,
@@ -29,5 +29,6 @@
   "responder": "External-clock receiver and transmitter with WS alignment, frame sync and configurable TDM slot count",
   "role_extension": "External clock role and multi-slot TDM",
   "extensions": "Behavioral fractional audio clock tracker and injected jitter",
-  "profile": "Measured clock time-error replay"
+  "profile": "Measured clock time-error replay",
+  "advanced_modes": "Charge-pump PLL clock synthesis"
 }

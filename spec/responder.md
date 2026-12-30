@@ -22,7 +22,7 @@ Use a rising frame pulse for TDM or falling WS for stereo. Set sample_bits <= sl
 
 ## Limits
 
-Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs. See [extension API](extensions.md) for details. No qualification results.
+Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -39,3 +39,8 @@ Use standalone interface tasks only with the corresponding driver quiescent, res
 ## Measured clock time-error replay
 
 See the [profile API and configuration](profiles.md). Runtime qualification is deferred.
+
+
+## Charge-pump PLL clock synthesis
+
+See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.

@@ -21,7 +21,7 @@ The initial single-role scope is extended below. This is an unqualified source e
 
 External clock role and multi-slot TDM. Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs. See [responder usage](responder.md).
+Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms. See [responder usage](responder.md).
 
 
 ## Extended profile
@@ -32,3 +32,8 @@ Supply a periodic trace with positive resulting delays. This is behavioral clock
 ## Measured clock time-error replay
 
 See the [profile API and configuration](profiles.md). Runtime qualification is deferred.
+
+
+## Charge-pump PLL clock synthesis
+
+See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.

@@ -75,4 +75,56 @@ interface i2s_clock_if(input logic reference,rst_n);
     end
     $fclose(fd);
   endtask
+// Continuous oscillator with independent reference and feedback dividers.
+  real pump_ua=10,filter_pf=100,filter_ohm=1000,control_v=0.5;
+  real free_mhz=1,gain_mhz_v=5,supply_v=1.8;
+  real frequency_mhz;
+  task automatic run_pll();
+    bit up,dn;
+    int divided;
+    realtime last_update;
+    event feedback;
+    if(!ratio || filter_pf<=0 || free_mhz<=0 || gain_mhz_v<0) $fatal(1,"PLL settings");
+    frequency_mhz=free_mhz+gain_mhz_v*control_v;
+    last_update=$realtime;
+    fork
+      forever begin
+        #(500.0/frequency_mhz);
+        if(!rst_n) begin divided=0; bclk=0; end
+        else begin
+          bclk=!bclk;
+          if(bclk) begin
+            last_rise=$realtime; divided++;
+            if(divided>=ratio) begin divided=0; ->feedback; end
+          end
+        end
+      end
+      begin
+        forever begin
+          real current,tune;
+          bit ref_seen,fb_seen;
+          ref_seen=0; fb_seen=0;
+          fork
+            begin @(posedge reference); ref_seen=1; end
+            begin @feedback; fb_seen=1; end
+            @(negedge rst_n);
+          join_any
+          #0;
+          disable fork;
+          current=pump_ua*(int'(up)-int'(dn));
+          control_v+=0.001*current*($realtime-last_update)/filter_pf;
+          last_update=$realtime;
+          up|=ref_seen; dn|=fb_seen;
+          if((up && dn) || !rst_n) begin up=0; dn=0; end
+          if(!rst_n) control_v=0;
+          if(control_v<0) control_v=0;
+          if(control_v>supply_v) control_v=supply_v;
+          tune=control_v+1e-6*pump_ua*filter_ohm*(int'(up)-int'(dn));
+          if(tune<0) tune=0;
+          if(tune>supply_v) tune=supply_v;
+          frequency_mhz=free_mhz+gain_mhz_v*tune;
+        end
+      end
+    join
+  endtask
 endinterface
