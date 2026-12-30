@@ -13,15 +13,15 @@ task automatic transfer_block(
   logic [31:0] value;
   if(!words.size() || words.size()%2 || bits_per_word<8 || bits_per_word>32 ||
      slot_bits<bits_per_word || slot_bits>32) begin status=1; return; end
-  if(!left_justified && ws==1) begin ws=0; sd=0; tick(); bclk=1; tick(); bclk=0; end
+  if(!left_justified && ws==1) begin ws=0; sd=0; capture_phase(); launch_phase(); end
   foreach(words[i]) begin
     value=0;
     for(int j=0;j<slot_bits;j++) begin
       if(left_justified) ws=i[0]; else ws=(j==slot_bits-1)?!i[0]:i[0];
       sd=j<bits_per_word?words[i][bits_per_word-j-1]:0;
-      tick(); bclk=1;
+      capture_phase();
       if(j<bits_per_word) value[bits_per_word-j-1]=sd_in;
-      tick(); bclk=0;
+      launch_phase();
     end
     responses.push_back(value);
   end
@@ -33,12 +33,12 @@ task automatic tdm_frame(input int unsigned width,input logic [31:0] slots[$],
                          output logic [31:0] received[$]);
   logic [31:0] v;
   if(width<1 || width>32) $fatal(1,"TDM width");
-  received.delete(); bclk=0; ws=0; tick();
+  received.delete(); bclk=invert_bclk; ws=0; tick();
   foreach(slots[i]) begin
     v=0;
     for(int j=width-1;j>=0;j--) begin
-      ws=(i==0 && j==width-1); sd=slots[i][j]; tick(); bclk=1;
-      v[j]=sd_in; tick(); bclk=0;
+      ws=(i==0 && j==width-1); sd=slots[i][j]; capture_phase();
+      v[j]=sd_in; launch_phase();
     end
     received.push_back(v);
   end
@@ -80,8 +80,8 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
   if(64'(frames)*channels*rx_chunks>32'h7fffffff) return;
   repeat(frames*channels*rx_chunks) captured.push_back(0);
   // Supply an inactive sync sample even between separately submitted calls.
-  bclk=0; sd=0; ws=inverted^(sync_bits==0); tick(); bclk=1; tick(); bclk=0;
-  if(delayed) begin ws=inverted^(sync_bits!=0); tick(); bclk=1; tick(); bclk=0; end
+  bclk=invert_bclk; sd=0; ws=inverted^(sync_bits==0); capture_phase(); launch_phase();
+  if(delayed) begin ws=inverted^(sync_bits!=0); capture_phase(); launch_phase(); end
   for(int f=0;f<frames;f++) begin
     for(int ch=0;ch<channels;ch++) begin
       bit enabled;
@@ -97,7 +97,7 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
         word_no=f*per_frame+ch*chunks+index/32;
         sd=0;
         if(enabled && at>=0 && at<width) sd=samples[word_no][index%32];
-        tick(); bclk=1;
+        capture_phase();
         at=j-(return_right?slot_width-return_width:0);
         if(at>=0 && at<return_width &&
            (!return_masks.size() || return_masks[ch/32][ch%32])) begin
@@ -105,7 +105,7 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
           word_no=(f*channels+ch)*rx_chunks+index/32;
           captured[word_no][index%32]=sd_in;
         end
-        tick(); bclk=0;
+        launch_phase();
       end
     end
   end

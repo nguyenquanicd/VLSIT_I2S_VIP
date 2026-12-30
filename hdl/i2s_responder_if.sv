@@ -55,9 +55,19 @@ interface i2s_responder_if  (
 
   bit tdm=0,one_bit_delay=1; int unsigned slots=2,slot_bits=32,sample_bits=24;
 
+  bit invert_bclk;
+  bit release_unused;
+  bit launch_consumed;
+  task automatic wait_capture();
+    if(invert_bclk) @(negedge bclk); else @(posedge bclk);
+  endtask
+  task automatic wait_launch();
+    if(invert_bclk) @(posedge bclk); else @(negedge bclk);
+  endtask
   bit pending_sync;
   task automatic idle();
-    sd_return=0; pending_sync=0;
+    sd_return=release_unused?1'bz:1'b0;
+    pending_sync=0; launch_consumed=0;
   endtask
 
   bit right_justified,lsb_first,invert_ws;
@@ -110,7 +120,8 @@ interface i2s_responder_if  (
       if(tdm^invert_ws) @(posedge ws); else @(negedge ws);
     end
     pending_sync=0;
-    if(one_bit_delay) @(negedge bclk);
+    if(one_bit_delay && !launch_consumed) wait_launch();
+    launch_consumed=0;
     q=new();
     for(int i=0;i<(slots-1)/32+1;i++)
       q.mask.push_back(slot_masks.size()?slot_masks[i]:(i==0?active_slot_mask:'1));
@@ -134,7 +145,7 @@ interface i2s_responder_if  (
         pos=j-(right_justified?slot_bits-sample_bits:0);
         index=lsb_first?pos:int'(sample_bits)-pos-1;
         word_no=slot*chunks+index/32;
-        sd_return=0;
+        sd_return=release_unused?1'bz:1'b0;
         if(reverse[slot/32][slot%32]) begin
           int tx_pos,tx_index;
           tx_pos=j-((separate_return?return_right:right_justified)?slot_bits-tx_bits:0);
@@ -143,13 +154,21 @@ interface i2s_responder_if  (
             sd_return=(r.word(slot*tx_chunks+tx_index/32)>>(tx_index%32))&1;
           end
         end
-        @(posedge bclk);
+        wait_capture();
         if(enabled && pos>=0 && pos<sample_bits) q.data[word_no][index%32]=sd;
-        if(j+1<slot_bits || slot+1<slots) @(negedge bclk);
+        if(j+1<slot_bits || slot+1<slots) wait_launch();
         else if(one_bit_delay) pending_sync=(ws===(tdm^invert_ws));
       end
     end
     q.count=slots; notify_request(q);
+    if(release_unused) begin
+      // Hold the final bit through capture, then release on the next
+      // launch edge even if the responder blocks waiting for a reply.
+      wait_launch();
+      sd_return=1'bz;
+      if(one_bit_delay) launch_consumed=pending_sync;
+      else pending_sync=(ws===(tdm^invert_ws));
+    end
   endtask
 
   task automatic serve();

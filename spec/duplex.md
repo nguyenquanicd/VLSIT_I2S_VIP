@@ -41,3 +41,7 @@ Call post_route(count,forward,reverse,response) on the responder interface or UV
 The observed packet carries forward words in data, forward mask words in mask and reverse mask words in side. The passive monitor publishes words and returned using chunks_per_sample and return_chunks respectively. It records forward_width, return_width, active_masks and return_masks. The coverage definitions distinguish unequal widths, unequal masks and frames above 32 slots.
 
 The example is a static compilation reference. Runtime qualification is deferred.
+
+## BCLK and slot ownership
+
+See [audio clock and shared return configuration](clock_slots.md) for edge selection, rational phase lengths and high-impedance slots.

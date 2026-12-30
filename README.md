@@ -76,3 +76,7 @@ See [sample packing, frame sync and multiword masks](spec/multislot.md).
 ## Asymmetric audio streams
 
 See [independent sample formats and full-width frame policies](spec/duplex.md).
+
+## BCLK and slot ownership
+
+See [audio clock and shared return configuration](spec/clock_slots.md) for edge selection, rational phase lengths and high-impedance slots.

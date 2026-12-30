@@ -203,7 +203,10 @@ class i2s_monitor extends uvm_monitor;
 
     bit start_frame,rise;
     int at,index;
-    rise=prev_bclk===0 && p.bclk===1; prev_bclk=p.bclk;
+    logic normalized;
+    normalized=p.bclk ^ cfg.vif.invert_bclk;
+    rise=prev_bclk===0 && normalized===1;
+    prev_bclk=normalized;
     if(!rise) return;
     start_frame=(cfg.monitor_tdm^cfg.monitor_invert_ws)?
        prev_ws===0 && p.ws===1:prev_ws===1 && p.ws===0;

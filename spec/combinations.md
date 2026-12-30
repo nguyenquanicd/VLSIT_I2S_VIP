@@ -28,3 +28,7 @@ See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred
 ## Asymmetric audio streams
 
 See [independent sample formats and full-width frame policies](duplex.md).
+
+## BCLK and slot ownership
+
+See [audio clock and shared return configuration](clock_slots.md) for edge selection, rational phase lengths and high-impedance slots.

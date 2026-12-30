@@ -26,8 +26,9 @@ class i2s_driver extends uvm_driver #(i2s_item);
               if(req.inj!=i2s_item::NO_FAULT) begin
                 cfg.vif.idle();
                 req.exp_chk_id=i2s_chk_pkg::CHECK_ID;
-                cfg.vif.bclk=0; cfg.vif.tick(); cfg.vif.sd='x; cfg.vif.bclk=1;
-                cfg.vif.tick();
+                cfg.vif.sd='x;
+                cfg.vif.capture_phase();
+                cfg.vif.launch_phase();
                 cfg.vif.idle();
               end else if($cast(service,req)) service.execute(cfg.vif);
               else if(req.extended_mode)
