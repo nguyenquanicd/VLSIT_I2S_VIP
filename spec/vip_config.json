@@ -47,5 +47,9 @@
   "observed_coverpoints": [
     "active_slots"
   ],
-  "injection": "UNKNOWN_DATA"
+  "injection": "UNKNOWN_DATA",
+  "service_sequences": [
+    "i2s_tdm_frame_seq",
+    "i2s_chain_seq"
+  ]
 }

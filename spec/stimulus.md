@@ -39,3 +39,8 @@ Observed fields include active_slots. These are coverage definitions. No coverag
 - [uvm/i2s_monitor.svh](../uvm/i2s_monitor.svh)
 - [uvm/i2s_vip_pkg.sv](../uvm/i2s_vip_pkg.sv)
 - [uvm/seq/i2s_library.svh](../uvm/seq/i2s_library.svh)
+
+
+## Sequenced operations
+
+See [multi-step UVM operations](services.md) for command fields and an example.

@@ -1,0 +1,27 @@
+# I2S sequenced operations
+
+Each element is a slot. The first bit of slot zero asserts WS. Returned slots are available in p_received.
+
+## Example inside a UVM task
+
+```systemverilog
+i2s_tdm_frame_seq s = new();
+s.command.p_width=24;
+s.command.p_slots='{1,2,3,4};
+s.start(agent.sequencer);
+```
+
+[Service commands](../uvm/i2s_services.svh)
+
+| Sequence | Inputs | In/out | Outputs |
+|---|---|---|---|
+| i2s_tdm_frame_seq | p_width, p_slots | — | p_received |
+
+## Dependent operations
+
+Queue distinct i2s_item instances or the corresponding command classes (replace the final _seq with _cmd) in i2s_chain_seq.requests. The sequence locks the sequencer, clones each request and stores the completed copy in results. Override prepare_step to consume earlier results before sending the next request. first_error is zero based and defaults to −1. Set stop_on_error to zero to continue after a device error. Reset or watchdog abort always stops the chain.
+
+Each service uses the existing active driver's hooks and watchdog. Configure all arguments explicitly. Use command.completion and command.status first. Output and in/out arguments may be stale after cancellation. Inspect protocol fields for device outcomes. Sequencer ownership does not imply a continuous chip select or a bus lock.
+
+
+Runtime qualification remains deferred.

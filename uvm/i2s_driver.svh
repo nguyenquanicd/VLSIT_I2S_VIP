@@ -8,6 +8,7 @@ class i2s_driver extends uvm_driver #(i2s_item);
   virtual function void post_drive(i2s_item item);
   endfunction
   task run_phase(uvm_phase phase);
+    i2s_service_item service;
     bit done,reset_seen;
     cfg.vif.idle();
     forever begin
@@ -28,7 +29,8 @@ class i2s_driver extends uvm_driver #(i2s_item);
                 cfg.vif.bclk=0; cfg.vif.tick(); cfg.vif.sd='x; cfg.vif.bclk=1;
                 cfg.vif.tick();
                 cfg.vif.idle();
-              end else if(req.extended_mode)
+              end else if($cast(service,req)) service.execute(cfg.vif);
+              else if(req.extended_mode)
                 cfg.vif.transfer_block(req.opt_bits_per_word, req.opt_slot_bits, req.opt_left_justified,
                                        req.words,req.masks,req.responses,req.status);
               else cfg.vif.transfer(req.left, req.right, req.result);
