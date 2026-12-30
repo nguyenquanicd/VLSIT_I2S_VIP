@@ -21,4 +21,9 @@ The initial single-role scope is extended below. This is an unqualified source e
 
 External clock role and multi-slot TDM. Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-No analog PLL or jitter model. See [responder usage](responder.md).
+Real-number clock behavior only. No transistor-level PLL or measured phase-noise spectrum. See [responder usage](responder.md).
+
+
+## Extended profile
+
+[Behavioral fractional audio clock tracker and injected jitter](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.

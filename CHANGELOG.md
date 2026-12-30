@@ -10,3 +10,8 @@ Stereo streams with 8–32 bit samples, zero padding and 8–32 bit slots, Phili
 ## Responder extension
 
 External-clock receiver and transmitter with WS alignment, frame sync and configurable TDM slot count. [Integration and limitations](spec/responder.md). Verification deferred.
+
+
+## Unreleased extended profile
+
+Behavioral fractional audio clock tracker and injected jitter. See [integration notes](spec/extensions.md).

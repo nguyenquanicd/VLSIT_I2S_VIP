@@ -22,11 +22,15 @@ Use a rising frame pulse for TDM or falling WS for stereo. Set sample_bits <= sl
 
 ## Limits
 
-Digital clock tracking only. No analog jitter or PLL model. This source has no qualification evidence. It is stimulus and observation infrastructure. An external independent RTL implementation remains necessary for qualification.
-
+Real-number clock behavior only. No transistor-level PLL or measured phase-noise spectrum. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
 Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
 Use standalone interface tasks only with the corresponding driver quiescent, reset released and an external timeout. Do not run a second service loop on the same pins.
+
+
+## Extended profile
+
+[Behavioral fractional audio clock tracker and injected jitter](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
