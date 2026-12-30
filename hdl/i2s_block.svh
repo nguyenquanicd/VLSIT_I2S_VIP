@@ -44,3 +44,50 @@ task automatic tdm_frame(input int unsigned width,input logic [31:0] slots[$],
   end
   ws=0;
 endtask
+
+
+// Word index grows from the least significant chunk of each sample.
+// A frame sync can lead the first data bit by one clock without a gap.
+task automatic tdm_stream(input int unsigned channels,width,slot_width,sync_bits,
+    input bit delayed,inverted,right_align,lsb,
+    input bit [31:0] masks[$],input logic [31:0] samples[$],
+    output logic [31:0] captured[$],output int unsigned status);
+  int unsigned chunks,frames,per_frame;
+  longint unsigned frame_bits;
+  status=1; captured.delete();
+  if(!channels || !width || width>slot_width || slot_width>32'h7fffffff ||
+     (!sync_bits && channels!=2) || !samples.size()) return;
+  chunks=(width-1)/32+1;
+  frame_bits=64'(channels)*slot_width;
+  if(sync_bits>=frame_bits || 64'(channels)*chunks>samples.size()) return;
+  if(masks.size() && masks.size()!=(channels-1)/32+1) return;
+  per_frame=chunks*channels;
+  if(samples.size()%per_frame) return;
+  frames=samples.size()/per_frame;
+  repeat(samples.size()) captured.push_back(0);
+  // Supply an inactive sync sample even between separately submitted calls.
+  bclk=0; sd=0; ws=inverted^(sync_bits==0); tick(); bclk=1; tick(); bclk=0;
+  if(delayed) begin ws=inverted^(sync_bits!=0); tick(); bclk=1; tick(); bclk=0; end
+  for(int f=0;f<frames;f++) begin
+    for(int ch=0;ch<channels;ch++) begin
+      bit enabled;
+      enabled=!masks.size() || masks[ch/32][ch%32];
+      for(int j=0;j<slot_width;j++) begin
+        longint unsigned phase_no;
+        int at,index,word_no;
+        phase_no=64'(ch)*slot_width+j+delayed;
+        if(sync_bits) ws=inverted^((phase_no<sync_bits) || (phase_no==frame_bits && f+1<frames));
+        else ws=inverted^((phase_no>=slot_width) && (phase_no<frame_bits || f+1==frames));
+        at=j-(right_align?slot_width-width:0);
+        index=lsb?at:int'(width)-1-at;
+        word_no=f*per_frame+ch*chunks+index/32;
+        sd=0;
+        if(enabled && at>=0 && at<width) sd=samples[word_no][index%32];
+        tick(); bclk=1;
+        if(enabled && at>=0 && at<width) captured[word_no][index%32]=sd_in;
+        tick(); bclk=0;
+      end
+    end
+  end
+  sd=0; ws=inverted^(sync_bits==0); status=0;
+endtask

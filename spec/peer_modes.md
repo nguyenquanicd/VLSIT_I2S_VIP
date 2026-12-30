@@ -6,7 +6,7 @@ Configure slots, slot_bits and sample_bits. For right alignment enable right_jus
 
 ## Integration
 
-Use 1–32 slots and 1–32 sample bits within the configured slot. Provide frame and bit clocks externally.
+Use tdm_stream for multiword slots and masks. Supply matching slot geometry and sync timing to the external-clock peer.
 
 Use sim/i2s_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -19,3 +19,8 @@ See [combined transfers](combinations.md), [advanced modes](modes.md), [profile 
 ## Status
 
 Design reference — NXP UM11732 plus integration clock model. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.
+
+
+## Wide stereo and TDM
+
+See [sample packing, frame sync and multiword masks](multislot.md).

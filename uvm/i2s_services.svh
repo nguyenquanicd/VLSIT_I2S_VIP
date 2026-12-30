@@ -89,3 +89,72 @@ class i2s_chain_seq extends uvm_sequence #(i2s_item);
     unlock();
   endtask
 endclass
+
+class i2s_tdm_stream_cmd extends i2s_service_item;
+  `uvm_object_utils(i2s_tdm_stream_cmd)
+  int unsigned p_channels; // input
+  int unsigned p_width; // input
+  int unsigned p_slot_width; // input
+  int unsigned p_sync_bits; // input
+  bit p_delayed; // input
+  bit p_inverted; // input
+  bit p_right_align; // input
+  bit p_lsb; // input
+  bit [31:0] p_masks[$]; // input
+  logic [31:0] p_samples[$]; // input
+  logic [31:0] p_captured[$]; // output
+  int unsigned p_status; // output
+  function new(string name="i2s_tdm_stream_cmd");
+    super.new(name);
+  endfunction
+  virtual function void do_copy(uvm_object rhs);
+    i2s_tdm_stream_cmd src;
+    if(!$cast(src,rhs) || src==null) `uvm_fatal("COPY","Unexpected service item")
+    super.do_copy(rhs);
+    p_channels=src.p_channels;
+    p_width=src.p_width;
+    p_slot_width=src.p_slot_width;
+    p_sync_bits=src.p_sync_bits;
+    p_delayed=src.p_delayed;
+    p_inverted=src.p_inverted;
+    p_right_align=src.p_right_align;
+    p_lsb=src.p_lsb;
+    p_masks=src.p_masks;
+    p_samples=src.p_samples;
+    p_captured=src.p_captured;
+    p_status=src.p_status;
+  endfunction
+  virtual function bit do_compare(uvm_object rhs,uvm_comparer comparer);
+    i2s_tdm_stream_cmd other;
+    if(!$cast(other,rhs) || other==null) return 0;
+    if(p_channels!==other.p_channels) return 0;
+    if(p_width!==other.p_width) return 0;
+    if(p_slot_width!==other.p_slot_width) return 0;
+    if(p_sync_bits!==other.p_sync_bits) return 0;
+    if(p_delayed!==other.p_delayed) return 0;
+    if(p_inverted!==other.p_inverted) return 0;
+    if(p_right_align!==other.p_right_align) return 0;
+    if(p_lsb!==other.p_lsb) return 0;
+    if(p_masks!==other.p_masks) return 0;
+    if(p_samples!==other.p_samples) return 0;
+    if(p_captured!==other.p_captured) return 0;
+    if(p_status!==other.p_status) return 0;
+    return super.do_compare(rhs,comparer);
+  endfunction
+  virtual task execute(virtual i2s_if bus);
+    bus.tdm_stream(p_channels,
+      p_width,
+      p_slot_width,
+      p_sync_bits,
+      p_delayed,
+      p_inverted,
+      p_right_align,
+      p_lsb,
+      p_masks,
+      p_samples,
+      p_captured,
+      p_status);
+    status=p_status;
+  endtask
+endclass
+typedef i2s_service_seq #(i2s_tdm_stream_cmd) i2s_tdm_stream_seq;

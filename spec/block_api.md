@@ -47,3 +47,8 @@ See the [combined mode API](combinations.md). Runtime qualification is deferred.
 ## Selectable slot alignment and active channel masks
 
 See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
+
+
+## Wide stereo and TDM
+
+See [sample packing, frame sync and multiword masks](multislot.md).

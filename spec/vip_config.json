@@ -27,13 +27,13 @@
     "opt_left_justified": "0"
   },
   "responder": "External-clock receiver and transmitter with WS alignment, frame sync and configurable TDM slot count",
-  "role_extension": "External clock role and multi-slot TDM",
+  "role_extension": "Wide stereo and TDM streams, multiword masks, variable sync pulse and external-clock duplex peer",
   "extensions": "Behavioral fractional audio clock tracker and injected jitter",
   "profile": "Measured clock time-error replay",
   "advanced_modes": "Charge-pump PLL clock synthesis",
   "combinations": "Closed-loop PLL with measured tuning, jitter and time error",
   "peer_features": "Selectable slot alignment and active channel masks",
-  "peer_constraints": "Use 1\u201332 slots and 1\u201332 sample bits within the configured slot. Provide frame and bit clocks externally.",
+  "peer_constraints": "Use tdm_stream for multiword slots and masks. Supply matching slot geometry and sync timing to the external-clock peer.",
   "decoder": "Stereo and TDM frame extraction",
   "decoder_config": "Default is delayed MSB-first stereo with two 16-bit slots. For justified data clear monitor_delay.",
   "stimulus_classes": [
@@ -50,7 +50,8 @@
   "injection": "UNKNOWN_DATA",
   "service_sequences": [
     "i2s_tdm_frame_seq",
-    "i2s_chain_seq"
+    "i2s_chain_seq",
+    "i2s_tdm_stream_seq"
   ],
   "monitor_extension": "Word-select alignment",
   "responder_api": "post_key",

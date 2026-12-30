@@ -8,11 +8,16 @@ class i2s_cfg extends uvm_object;
   bit strict_ws=0;
   bit monitor_tdm,monitor_invert_ws,monitor_right,monitor_lsb,monitor_delay=1;
   bit [31:0] monitor_mask='1;
+  bit [31:0] monitor_masks[$];
+  int unsigned monitor_sync_bits=1;
   int unsigned drain_time_ns=0,decode_limit=200000;
   bit trace_en=0,en_monitor_ap=1,en_cov=1;
   virtual function void validate();
     if(vif==null || !max_cycles || !(mode inside {UVM_ACTIVE,UVM_PASSIVE})
-       || !monitor_width || monitor_width>32 || monitor_slot_bits<monitor_width || !monitor_slots || monitor_slots>32)
+       || !monitor_width || monitor_slot_bits<monitor_width || monitor_slot_bits>32'h7fffffff ||
+          !monitor_slots || 64'(monitor_slots)*((monitor_width-1)/32+1)>32'h7fffffff ||
+          (monitor_masks.size() && monitor_masks.size()!=(monitor_slots-1)/32+1) ||
+          (monitor_tdm && (!monitor_sync_bits || monitor_sync_bits>=64'(monitor_slots)*monitor_slot_bits)))
       `uvm_fatal("I2S_VIP_CFG","Invalid interface, mode, watchdog or decoder format")
   endfunction
   function new(string name="i2s_cfg"); super.new(name); endfunction

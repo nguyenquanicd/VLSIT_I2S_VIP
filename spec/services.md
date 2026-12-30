@@ -25,3 +25,8 @@ Each service uses the existing active driver's hooks and watchdog. Configure all
 
 
 Runtime qualification remains deferred.
+
+
+## Wide stereo and TDM
+
+See [sample packing, frame sync and multiword masks](multislot.md).

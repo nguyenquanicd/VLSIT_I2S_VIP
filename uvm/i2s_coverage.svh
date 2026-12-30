@@ -30,8 +30,12 @@ class i2s_transfer_coverage extends uvm_subscriber #(i2s_transfer);
       bins zero={0}; bins single={1}; bins short_block={[2:4]};
       bins medium_block={[5:16]}; bins long_block={[17:$]};
     }
-    cp_active_slots: coverpoint $countones(x.active_slots) { option.auto_bin_max=16; }
+    cp_active_slots: coverpoint x.active_count() { option.auto_bin_max=16; }
+    packing: coverpoint x.chunks_per_sample {
+      bins one={1}; bins two={2}; bins many={[3:$]};
+    }
     by_length: cross cp_active_slots,span;
+    by_packing: cross packing,span;
   endgroup
   function new(string name,uvm_component parent);
     super.new(name,parent);
@@ -41,6 +45,6 @@ class i2s_transfer_coverage extends uvm_subscriber #(i2s_transfer);
   virtual function void write(item_t t);
     outcomes.sample(t.aborted_by_reset,t.malformed);
     if(t.aborted_by_reset || t.malformed) return;
-    modes.sample(t,t.words.size());
+    modes.sample(t,t.chunks_per_sample?t.words.size()/t.chunks_per_sample:t.words.size());
   endfunction
 endclass

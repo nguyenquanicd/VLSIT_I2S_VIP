@@ -37,4 +37,9 @@ Design reference — NXP UM11732 plus integration clock model. Runtime qualifica
 
 ## Word-select alignment
 
-The active slot mask is clipped to monitor_slots. Set strict_ws for undelayed stereo or TDM framing. In stereo the level alternates by slot. In TDM the sync pulse occupies the first bit of the first slot. Both honor monitor_invert_ws. Delayed framing uses the existing edge decoder.
+The active slot mask is clipped to monitor_slots. Set strict_ws to check stereo or TDM framing. In stereo the level alternates by slot. In TDM monitor_sync_bits sets the sync pulse length and defaults to one clock. Both honor monitor_invert_ws. Delayed framing uses the existing edge decoder.
+
+
+## Wide stereo and TDM
+
+See [sample packing, frame sync and multiword masks](multislot.md).

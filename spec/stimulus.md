@@ -44,3 +44,8 @@ Observed fields include active_slots. These are coverage definitions. No coverag
 ## Sequenced operations
 
 See [multi-step UVM operations](services.md) for command fields and an example.
+
+
+## Wide stereo and TDM
+
+See [sample packing, frame sync and multiword masks](multislot.md).

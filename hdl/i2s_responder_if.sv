@@ -55,37 +55,52 @@ interface i2s_responder_if  (
 
   bit tdm=0,one_bit_delay=1; int unsigned slots=2,slot_bits=32,sample_bits=24;
 
+  bit pending_sync;
   task automatic idle();
-    sd_return=0;
+    sd_return=0; pending_sync=0;
   endtask
 
   bit right_justified,lsb_first,invert_ws;
   int unsigned active_slot_mask='1;
+  bit [31:0] slot_masks[$];
   task automatic respond();
     packet q,r;
-    if(!slots || slots>32 || !sample_bits || sample_bits>32 || slot_bits<sample_bits)
+    int unsigned chunks;
+    if(!slots || !sample_bits || slot_bits<sample_bits || slot_bits>32'h7fffffff ||
+       64'(slots)*((sample_bits-1)/32+1)>32'h7fffffff ||
+       (slot_masks.size() && slot_masks.size()!=(slots-1)/32+1))
       $fatal(1,"Audio frame format");
-    if(tdm^invert_ws) @(posedge ws); else @(negedge ws);
+    chunks=(sample_bits-1)/32+1;
+    if(!pending_sync) begin
+      if(tdm^invert_ws) @(posedge ws); else @(negedge ws);
+    end
+    pending_sync=0;
     if(one_bit_delay) @(negedge bclk);
     q=new();
-    if(!take_key(active_slot_mask,r)) next_reply(r);
+    for(int i=0;i<(slots-1)/32+1;i++)
+      q.mask.push_back(slot_masks.size()?slot_masks[i]:(i==0?active_slot_mask:'1));
+    // Larger masks use FIFO replies to avoid ambiguous truncated keys.
+    if(slots>32) next_reply(r);
+    else if(!take_key(q.mask[0],r)) next_reply(r);
     for(int slot=0;slot<slots;slot++) begin
-      logic [31:0] v;
-      v=0;
+      bit enabled;
+      enabled=q.mask[slot/32][slot%32];
+      repeat(chunks) q.data.push_back(0);
       for(int j=0;j<slot_bits;j++) begin
-        int pos,index;
+        int pos,index,word_no;
         pos=j-(right_justified?slot_bits-sample_bits:0);
         index=lsb_first?pos:int'(sample_bits)-pos-1;
+        word_no=slot*chunks+index/32;
         sd_return=0;
-        if(active_slot_mask[slot] && pos>=0 && pos<sample_bits)
-          sd_return=(r.word(slot)>>index)&1;
+        if(enabled && pos>=0 && pos<sample_bits)
+          sd_return=(r.word(word_no)>>(index%32))&1;
         @(posedge bclk);
-        if(active_slot_mask[slot] && pos>=0 && pos<sample_bits) v[index]=sd;
+        if(enabled && pos>=0 && pos<sample_bits) q.data[word_no][index%32]=sd;
         if(j+1<slot_bits || slot+1<slots) @(negedge bclk);
+        else if(one_bit_delay) pending_sync=(ws===(tdm^invert_ws));
       end
-      q.data.push_back(v);
     end
-    q.mask.push_back(active_slot_mask); q.count=slots; notify_request(q);
+    q.count=slots; notify_request(q);
   endtask
 
   task automatic serve();
