@@ -72,3 +72,7 @@ See [multi-step UVM operations](spec/services.md) for command fields and an exam
 ## Wide stereo and TDM
 
 See [sample packing, frame sync and multiword masks](spec/multislot.md).
+
+## Asymmetric audio streams
+
+See [independent sample formats and full-width frame policies](spec/duplex.md).

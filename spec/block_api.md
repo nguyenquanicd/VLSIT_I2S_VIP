@@ -52,3 +52,7 @@ See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred
 ## Wide stereo and TDM
 
 See [sample packing, frame sync and multiword masks](multislot.md).
+
+## Asymmetric audio streams
+
+See [independent sample formats and full-width frame policies](duplex.md).

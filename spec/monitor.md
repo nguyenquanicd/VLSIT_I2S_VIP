@@ -43,3 +43,7 @@ The active slot mask is clipped to monitor_slots. Set strict_ws to check stereo 
 ## Wide stereo and TDM
 
 See [sample packing, frame sync and multiword masks](multislot.md).
+
+## Asymmetric audio streams
+
+See [independent sample formats and full-width frame policies](duplex.md).

@@ -8,7 +8,12 @@ class i2s_transfer extends uvm_sequence_item;
   logic [31:0] returned[$];
   logic [31:0] active_slots;
   bit [31:0] active_masks[$];
-  int unsigned chunks_per_sample;
+  int unsigned chunks_per_sample,return_chunks;
+  int unsigned forward_width,return_width;
+  bit [31:0] return_masks[$];
+  function bit different_masks();
+    return active_masks!=return_masks;
+  endfunction
   function int unsigned active_count();
     int unsigned n;
     n=0;
@@ -33,6 +38,8 @@ class i2s_transfer extends uvm_sequence_item;
     words=source.words;
     returned=source.returned;
     active_slots=source.active_slots;
+    forward_width=source.forward_width; return_width=source.return_width;
+    return_chunks=source.return_chunks; return_masks=source.return_masks;
     active_masks=source.active_masks; chunks_per_sample=source.chunks_per_sample;
     reason=source.reason;
   endfunction
@@ -41,6 +48,8 @@ class i2s_transfer extends uvm_sequence_item;
     if(!$cast(other,rhs) || other==null) return 0;
     if(words!==other.words) return 0;
     if(returned!==other.returned) return 0;
+    if(forward_width!=other.forward_width || return_width!=other.return_width) return 0;
+    if(return_chunks!=other.return_chunks || return_masks!=other.return_masks) return 0;
     if(chunks_per_sample!=other.chunks_per_sample || active_masks!=other.active_masks) return 0;
     if(active_slots!==other.active_slots) return 0;
     return 1;
@@ -55,7 +64,8 @@ class i2s_transfer extends uvm_sequence_item;
     foreach(words[i]) text={text,$sformatf(" words[%0d]=%0h",i,words[i])};
     foreach(returned[i]) text={text,$sformatf(" returned[%0d]=%0h",i,returned[i])};
     text={text,$sformatf(" active_slots=%0h",active_slots)};
-    text={text,$sformatf(" chunks=%0d masks=%p",chunks_per_sample,active_masks)};
+    text={text,$sformatf(" chunks=%0d masks=%p return_chunks=%0d return_masks=%p",
+      chunks_per_sample,active_masks,return_chunks,return_masks)};
     text={text," ",reason};
     return text;
   endfunction
@@ -70,6 +80,10 @@ class i2s_transfer extends uvm_sequence_item;
     foreach(returned[i]) recorder.record_field($sformatf("returned[%0d]",i),returned[i],$bits(returned[i]),UVM_HEX);
     recorder.record_field("active_slots",active_slots,$bits(active_slots),UVM_HEX);
     recorder.record_field("chunks_per_sample",chunks_per_sample,32,UVM_DEC);
+    recorder.record_field("return_chunks",return_chunks,32,UVM_DEC);
+    recorder.record_field("forward_width",forward_width,32,UVM_DEC);
+    recorder.record_field("return_width",return_width,32,UVM_DEC);
+    foreach(return_masks[i]) recorder.record_field($sformatf("return_masks[%0d]",i),return_masks[i],32,UVM_HEX);
     foreach(active_masks[i]) recorder.record_field($sformatf("active_masks[%0d]",i),active_masks[i],32,UVM_HEX);
     recorder.record_string("reason",reason);
   endfunction
@@ -167,12 +181,20 @@ class i2s_monitor extends uvm_monitor;
   function void new_frame();
     if(frame!=null) begin frame.malformed=1; publish(frame); end
     frame=begin_transfer("frame");
+    frame.forward_width=cfg.monitor_width;
+    frame.return_width=cfg.separate_return?cfg.return_bits:cfg.monitor_width;
     frame.chunks_per_sample=(cfg.monitor_width-1)/32+1;
+    frame.return_chunks=cfg.separate_return?(cfg.return_bits-1)/32+1:frame.chunks_per_sample;
     for(int i=0;i<(cfg.monitor_slots-1)/32+1;i++) begin
       bit [31:0] m;
       m=cfg.monitor_masks.size()?cfg.monitor_masks[i]:(i==0?cfg.monitor_mask:'1);
       if(cfg.monitor_slots-i*32<32) m&=32'hffffffff>>(32-(cfg.monitor_slots-i*32));
       frame.active_masks.push_back(m);
+      if(cfg.separate_return) begin
+        m=cfg.return_masks.size()?cfg.return_masks[i]:'1;
+        if(cfg.monitor_slots-i*32<32) m&=32'hffffffff>>(32-(cfg.monitor_slots-i*32));
+      end
+      frame.return_masks.push_back(m);
     end
     frame.active_slots=frame.active_masks[0];
     slot=0; pos=0;
@@ -203,13 +225,25 @@ class i2s_monitor extends uvm_monitor;
           frame.malformed=1; frame.reason="word select alignment";
         end
       end
-      if(pos==0) repeat(frame.chunks_per_sample) begin frame.words.push_back(0); frame.returned.push_back(0); end
+      if(pos==0) begin
+        repeat(frame.chunks_per_sample) frame.words.push_back(0);
+        repeat(frame.return_chunks) frame.returned.push_back(0);
+      end
       at=pos-(cfg.monitor_right?cfg.monitor_slot_bits-cfg.monitor_width:0);
       index=cfg.monitor_lsb?at:int'(cfg.monitor_width)-1-at;
       if(at>=0 && at<cfg.monitor_width && frame.active_masks[slot/32][slot%32]) begin
         int word_no;
         word_no=slot*frame.chunks_per_sample+index/32;
-        frame.words[word_no][index%32]=p.sd; frame.returned[word_no][index%32]=p.sd_in;
+        frame.words[word_no][index%32]=p.sd;
+      end
+      if(frame.return_masks[slot/32][slot%32]) begin
+        int width;
+        width=cfg.separate_return?cfg.return_bits:cfg.monitor_width;
+        at=pos-((cfg.separate_return?cfg.return_right:cfg.monitor_right)?cfg.monitor_slot_bits-width:0);
+        if(at>=0 && at<width) begin
+          index=(cfg.separate_return?cfg.return_lsb:cfg.monitor_lsb)?at:width-1-at;
+          frame.returned[slot*frame.return_chunks+index/32][index%32]=p.sd_in;
+        end
       end
       pos++;
       if(pos==cfg.monitor_slot_bits) begin slot++; pos=0; end

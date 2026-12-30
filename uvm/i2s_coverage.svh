@@ -36,6 +36,14 @@ class i2s_transfer_coverage extends uvm_subscriber #(i2s_transfer);
     }
     by_length: cross cp_active_slots,span;
     by_packing: cross packing,span;
+    return_packing: coverpoint x.return_chunks {
+      bins one={1}; bins two={2}; bins many={[3:$]};
+    }
+    directions: coverpoint (x.forward_width!=x.return_width);
+    masks_differ: coverpoint x.different_masks();
+    wide_route: coverpoint (n>32);
+    by_duplex_format: cross packing,return_packing,directions;
+    by_duplex_route: cross masks_differ,wide_route,directions;
   endgroup
   function new(string name,uvm_component parent);
     super.new(name,parent);

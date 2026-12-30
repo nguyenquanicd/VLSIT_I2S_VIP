@@ -24,3 +24,7 @@ Design reference — NXP UM11732 plus integration clock model. Runtime qualifica
 ## Selectable slot alignment and active channel masks
 
 See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
+
+## Asymmetric audio streams
+
+See [independent sample formats and full-width frame policies](duplex.md).

@@ -63,9 +63,44 @@ interface i2s_responder_if  (
   bit right_justified,lsb_first,invert_ws;
   int unsigned active_slot_mask='1;
   bit [31:0] slot_masks[$];
+  bit separate_return,return_right,return_lsb;
+  int unsigned return_bits=24;
+  bit [31:0] return_masks[$];
+  packet by_route[string][$];
+
+  function automatic string route_key(input int unsigned count,
+      input bit [31:0] forward[$],reverse[$]);
+    string key;
+    key=$sformatf("%0d",count);
+    foreach(forward[i]) begin
+      bit [31:0] valid;
+      valid='1;
+      if(count-32*i<32) valid>>=32-(count-32*i);
+      key={key,$sformatf("/%08h.%08h",forward[i]&valid,reverse[i]&valid)};
+    end
+    return key;
+  endfunction
+  function automatic bit post_route(input int unsigned count,
+      input bit [31:0] forward[$],reverse[$],input packet response);
+    packet snapshot;
+    string key;
+    if(!count || forward.size()!=(count-1)/32+1 ||
+       reverse.size()!=forward.size() || response==null) return 0;
+    key=route_key(count,forward,reverse);
+    snapshot=new response;
+    by_route[key].push_back(snapshot);
+    return 1;
+  endfunction
   task automatic respond();
     packet q,r;
-    int unsigned chunks;
+    int unsigned chunks,tx_bits,tx_chunks;
+    bit [31:0] forward[$],reverse[$];
+    string key;
+    tx_bits=separate_return?return_bits:sample_bits;
+    if(!tx_bits || tx_bits>slot_bits || 64'(slots)*((tx_bits-1)/32+1)>32'h7fffffff ||
+       (separate_return && return_masks.size() && return_masks.size()!=(slots-1)/32+1))
+      $fatal(1,"Invalid audio return geometry");
+    tx_chunks=(tx_bits-1)/32+1;
     if(!slots || !sample_bits || slot_bits<sample_bits || slot_bits>32'h7fffffff ||
        64'(slots)*((sample_bits-1)/32+1)>32'h7fffffff ||
        (slot_masks.size() && slot_masks.size()!=(slots-1)/32+1))
@@ -79,8 +114,16 @@ interface i2s_responder_if  (
     q=new();
     for(int i=0;i<(slots-1)/32+1;i++)
       q.mask.push_back(slot_masks.size()?slot_masks[i]:(i==0?active_slot_mask:'1));
-    // Larger masks use FIFO replies to avoid ambiguous truncated keys.
-    if(slots>32) next_reply(r);
+    foreach(q.mask[i]) begin
+      forward.push_back(q.mask[i]);
+      reverse.push_back(separate_return?(return_masks.size()?return_masks[i]:'1):q.mask[i]);
+      q.side.push_back(reverse[i]);
+    end
+    key=route_key(slots,forward,reverse);
+    if(by_route.exists(key)) begin
+      r=by_route[key].pop_front();
+      if(!by_route[key].size()) by_route.delete(key);
+    end else if(slots>32) next_reply(r);
     else if(!take_key(q.mask[0],r)) next_reply(r);
     for(int slot=0;slot<slots;slot++) begin
       bit enabled;
@@ -92,8 +135,14 @@ interface i2s_responder_if  (
         index=lsb_first?pos:int'(sample_bits)-pos-1;
         word_no=slot*chunks+index/32;
         sd_return=0;
-        if(enabled && pos>=0 && pos<sample_bits)
-          sd_return=(r.word(word_no)>>(index%32))&1;
+        if(reverse[slot/32][slot%32]) begin
+          int tx_pos,tx_index;
+          tx_pos=j-((separate_return?return_right:right_justified)?slot_bits-tx_bits:0);
+          if(tx_pos>=0 && tx_pos<tx_bits) begin
+            tx_index=(separate_return?return_lsb:lsb_first)?tx_pos:int'(tx_bits)-tx_pos-1;
+            sd_return=(r.word(slot*tx_chunks+tx_index/32)>>(tx_index%32))&1;
+          end
+        end
         @(posedge bclk);
         if(enabled && pos>=0 && pos<sample_bits) q.data[word_no][index%32]=sd;
         if(j+1<slot_bits || slot+1<slots) @(negedge bclk);
@@ -132,7 +181,7 @@ interface i2s_responder_if  (
   endtask
   function automatic void discard_queued();
     packet old;
-    by_key.delete();
+    by_key.delete(); by_route.delete();
     while(requests.try_get(old)) begin end
     while(replies.try_get(old)) begin end
 

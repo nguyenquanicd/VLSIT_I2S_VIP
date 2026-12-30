@@ -70,3 +70,7 @@ Each observation is a packet snapshot with a monotonically increasing ticket and
 ## Wide stereo and TDM
 
 See [sample packing, frame sync and multiword masks](multislot.md).
+
+## Asymmetric audio streams
+
+See [independent sample formats and full-width frame policies](duplex.md).

@@ -21,6 +21,10 @@ class i2s_responder extends uvm_component;
   function void post_key(input bit [63:0] k,input i2s_responder_pkg::packet response);
     vif.post_key(k,response);
   endfunction
+  function bit post_route(input int unsigned count,input bit [31:0] forward[$],reverse[$],
+                          input i2s_responder_pkg::packet response);
+    return vif.post_route(count,forward,reverse,response);
+  endfunction
   task run_phase(uvm_phase phase);
     i2s_responder_pkg::packet p;
     fork

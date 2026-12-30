@@ -52,7 +52,17 @@ task automatic tdm_stream(input int unsigned channels,width,slot_width,sync_bits
     input bit delayed,inverted,right_align,lsb,
     input bit [31:0] masks[$],input logic [31:0] samples[$],
     output logic [31:0] captured[$],output int unsigned status);
-  int unsigned chunks,frames,per_frame;
+  tdm_duplex(channels,width,slot_width,sync_bits,delayed,inverted,right_align,lsb,
+             masks,samples,width,right_align,lsb,masks,captured,status);
+endtask
+
+task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits,
+    input bit delayed,inverted,right_align,lsb,
+    input bit [31:0] masks[$],input logic [31:0] samples[$],
+    input int unsigned return_width,input bit return_right,return_lsb,
+    input bit [31:0] return_masks[$],
+    output logic [31:0] captured[$],output int unsigned status);
+  int unsigned chunks,frames,per_frame,rx_chunks;
   longint unsigned frame_bits;
   status=1; captured.delete();
   if(!channels || !width || width>slot_width || slot_width>32'h7fffffff ||
@@ -64,7 +74,11 @@ task automatic tdm_stream(input int unsigned channels,width,slot_width,sync_bits
   per_frame=chunks*channels;
   if(samples.size()%per_frame) return;
   frames=samples.size()/per_frame;
-  repeat(samples.size()) captured.push_back(0);
+  if(!return_width || return_width>slot_width ||
+     (return_masks.size() && return_masks.size()!=(channels-1)/32+1)) return;
+  rx_chunks=(return_width-1)/32+1;
+  if(64'(frames)*channels*rx_chunks>32'h7fffffff) return;
+  repeat(frames*channels*rx_chunks) captured.push_back(0);
   // Supply an inactive sync sample even between separately submitted calls.
   bclk=0; sd=0; ws=inverted^(sync_bits==0); tick(); bclk=1; tick(); bclk=0;
   if(delayed) begin ws=inverted^(sync_bits!=0); tick(); bclk=1; tick(); bclk=0; end
@@ -84,7 +98,13 @@ task automatic tdm_stream(input int unsigned channels,width,slot_width,sync_bits
         sd=0;
         if(enabled && at>=0 && at<width) sd=samples[word_no][index%32];
         tick(); bclk=1;
-        if(enabled && at>=0 && at<width) captured[word_no][index%32]=sd_in;
+        at=j-(return_right?slot_width-return_width:0);
+        if(at>=0 && at<return_width &&
+           (!return_masks.size() || return_masks[ch/32][ch%32])) begin
+          index=return_lsb?at:int'(return_width)-1-at;
+          word_no=(f*channels+ch)*rx_chunks+index/32;
+          captured[word_no][index%32]=sd_in;
+        end
         tick(); bclk=0;
       end
     end

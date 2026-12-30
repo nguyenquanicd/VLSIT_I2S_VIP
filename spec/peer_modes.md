@@ -24,3 +24,7 @@ Design reference — NXP UM11732 plus integration clock model. Runtime qualifica
 ## Wide stereo and TDM
 
 See [sample packing, frame sync and multiword masks](multislot.md).
+
+## Asymmetric audio streams
+
+See [independent sample formats and full-width frame policies](duplex.md).
