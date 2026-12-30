@@ -21,9 +21,14 @@ The initial single-role scope is extended below. This is an unqualified source e
 
 External clock role and multi-slot TDM. Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-Real-number clock behavior only. No transistor-level PLL or measured phase-noise spectrum. See [responder usage](responder.md).
+Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs. See [responder usage](responder.md).
 
 
 ## Extended profile
 
 [Behavioral fractional audio clock tracker and injected jitter](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
+
+
+## Measured clock time-error replay
+
+See the [profile API and configuration](profiles.md). Runtime qualification is deferred.

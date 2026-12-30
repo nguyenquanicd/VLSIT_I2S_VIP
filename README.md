@@ -26,9 +26,14 @@ External-clock receiver and transmitter with WS alignment, frame sync and config
 
 Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-**Current limits** — Real-number clock behavior only. No transistor-level PLL or measured phase-noise spectrum.
+**Current limits** — Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs.
 
 
 ## Extended profile
 
 [Behavioral fractional audio clock tracker and injected jitter](spec/extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
+
+
+## Measured clock time-error replay
+
+See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.

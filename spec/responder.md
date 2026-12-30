@@ -22,7 +22,7 @@ Use a rising frame pulse for TDM or falling WS for stereo. Set sample_bits <= sl
 
 ## Limits
 
-Real-number clock behavior only. No transistor-level PLL or measured phase-noise spectrum. See [extension API](extensions.md) for details. No qualification results.
+Supply a periodic trace with positive resulting delays. This is behavioral clock modeling. Transistor implementation and analog measurement require external inputs. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -34,3 +34,8 @@ Use standalone interface tasks only with the corresponding driver quiescent, res
 ## Extended profile
 
 [Behavioral fractional audio clock tracker and injected jitter](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
+
+
+## Measured clock time-error replay
+
+See the [profile API and configuration](profiles.md). Runtime qualification is deferred.

@@ -15,3 +15,8 @@ External-clock receiver and transmitter with WS alignment, frame sync and config
 ## Unreleased extended profile
 
 Behavioral fractional audio clock tracker and injected jitter. See [integration notes](spec/extensions.md).
+
+
+## Measured clock time-error replay
+
+See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.
