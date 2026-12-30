@@ -25,3 +25,8 @@ See the [profile API and configuration](spec/profiles.md). Runtime qualification
 ## Charge-pump PLL clock synthesis
 
 See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](spec/combinations.md). Runtime qualification is deferred.

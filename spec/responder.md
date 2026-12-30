@@ -22,7 +22,7 @@ Use a rising frame pulse for TDM or falling WS for stereo. Set sample_bits <= sl
 
 ## Limits
 
-Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms. See [extension API](extensions.md) for details. No qualification results.
+Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -44,3 +44,8 @@ See the [profile API and configuration](profiles.md). Runtime qualification is d
 ## Charge-pump PLL clock synthesis
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.

@@ -6,7 +6,7 @@ Run run_pll alone as the BCLK producer. Set ratio, free_mhz, gain_mhz_v, pump_ua
 
 ## Integration
 
-Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.
+Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive.
 
 Use sim/i2s_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -19,3 +19,8 @@ See [profile API](profiles.md), [earlier extensions](extensions.md), [responder]
 ## Status
 
 Design reference — NXP UM11732 plus integration clock model. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.

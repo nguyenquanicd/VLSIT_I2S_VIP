@@ -6,7 +6,7 @@ Before run_clock call load_tie with whitespace-separated time-interval errors in
 
 ## Integration
 
-Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.
+Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive.
 
 Use sim/i2s_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -24,3 +24,8 @@ Design reference — NXP UM11732 plus integration clock model. Runtime qualifica
 ## Charge-pump PLL clock synthesis
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.

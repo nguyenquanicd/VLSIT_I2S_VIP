@@ -1,0 +1,21 @@
+# I2S · Closed-loop PLL with measured tuning, jitter and time error
+
+## Usage
+
+Call load_tuning with increasing voltage and positive MHz pairs. At least two rows are needed. The PLL interpolates the measured VCO curve and clamps outside the measured range. load_tie and jitter_peak_ns also affect run_pll. A zero return from load_tuning leaves the previous curve unchanged.
+
+## Integration
+
+Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive.
+
+Use sim/i2s_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
+
+## Implementation
+
+- [hdl/i2s_advanced.sv](../hdl/i2s_advanced.sv)
+
+See [advanced modes](modes.md), [profile API](profiles.md), [earlier extensions](extensions.md), [responder](responder.md) and [transfer tasks](block_api.md).
+
+## Status
+
+Design reference — NXP UM11732 plus integration clock model. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.

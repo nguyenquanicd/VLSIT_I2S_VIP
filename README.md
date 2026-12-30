@@ -26,7 +26,7 @@ External-clock receiver and transmitter with WS alignment, frame sync and config
 
 Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-**Current limits** — Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.
+**Current limits** — Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive.
 
 
 ## Extended profile
@@ -42,3 +42,8 @@ See the [profile API and configuration](spec/profiles.md). Runtime qualification
 ## Charge-pump PLL clock synthesis
 
 See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](spec/combinations.md). Runtime qualification is deferred.

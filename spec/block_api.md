@@ -21,7 +21,7 @@ The initial single-role scope is extended below. This is an unqualified source e
 
 External clock role and multi-slot TDM. Call tdm_frame(width,slots,received) with one word per slot. For this framing use tdm=1, one_bit_delay=0 on the peer.
 
-Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms. See [responder usage](responder.md).
+Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive. See [responder usage](responder.md).
 
 
 ## Extended profile
@@ -37,3 +37,8 @@ See the [profile API and configuration](profiles.md). Runtime qualification is d
 ## Charge-pump PLL clock synthesis
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.

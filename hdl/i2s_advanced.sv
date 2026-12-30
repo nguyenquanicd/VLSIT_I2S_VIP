@@ -79,17 +79,48 @@ interface i2s_clock_if(input logic reference,rst_n);
   real pump_ua=10,filter_pf=100,filter_ohm=1000,control_v=0.5;
   real free_mhz=1,gain_mhz_v=5,supply_v=1.8;
   real frequency_mhz;
+  real tuning_volts[$],tuning_mhz[$];
+  function automatic int load_tuning(string path);
+    real volts[$],freqs[$],v,f;
+    int fd,n;
+    fd=$fopen(path,"r"); if(!fd) return 0;
+    forever begin
+      n=$fscanf(fd,"%f %f",v,f);
+      if(n==-1) break;
+      if(n!=2 || f<=0 || (volts.size() && v<=volts[$])) begin $fclose(fd); return 0; end
+      volts.push_back(v); freqs.push_back(f);
+    end
+    $fclose(fd);
+    if(volts.size()<2) return 0;
+    tuning_volts=volts; tuning_mhz=freqs; return volts.size();
+  endfunction
+  function automatic real vco_mhz(real v);
+    if(!tuning_volts.size()) return free_mhz+gain_mhz_v*v;
+    if(v<=tuning_volts[0]) return tuning_mhz[0];
+    for(int j=1;j<tuning_volts.size();j++) if(v<=tuning_volts[j])
+      return tuning_mhz[j-1]+(v-tuning_volts[j-1])*(tuning_mhz[j]-tuning_mhz[j-1])/
+             (tuning_volts[j]-tuning_volts[j-1]);
+    return tuning_mhz[$];
+  endfunction
   task automatic run_pll();
     bit up,dn;
     int divided;
     realtime last_update;
     event feedback;
     if(!ratio || filter_pf<=0 || free_mhz<=0 || gain_mhz_v<0) $fatal(1,"PLL settings");
-    frequency_mhz=free_mhz+gain_mhz_v*control_v;
+    frequency_mhz=vco_mhz(control_v);
     last_update=$realtime;
     fork
       forever begin
-        #(500.0/frequency_mhz);
+        realtime delay_ns;
+        delay_ns=500.0/frequency_mhz+jitter_peak_ns*$itor($dist_uniform(seed,-10000,10000))/10000.0;
+        if(tie_ns.size()) begin
+          int following;
+          following=(cursor+1)%tie_ns.size();
+          delay_ns+=tie_ns[following]-tie_ns[cursor]; cursor=following;
+        end
+        if(delay_ns<0.001) $fatal(1,"Nonpositive PLL interval");
+        #(delay_ns);
         if(!rst_n) begin divided=0; bclk=0; end
         else begin
           bclk=!bclk;
@@ -122,7 +153,7 @@ interface i2s_clock_if(input logic reference,rst_n);
           tune=control_v+1e-6*pump_ua*filter_ohm*(int'(up)-int'(dn));
           if(tune<0) tune=0;
           if(tune>supply_v) tune=supply_v;
-          frequency_mhz=free_mhz+gain_mhz_v*tune;
+          frequency_mhz=vco_mhz(tune);
         end
       end
     join

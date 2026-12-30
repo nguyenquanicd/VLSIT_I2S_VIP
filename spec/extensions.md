@@ -6,7 +6,7 @@ Instantiate i2s_clock_if and run run_clock. Set ratio to slots times bits per sl
 
 ## Integration limits
 
-Behavioral loop parameters require characterization. Use replay_vco for externally simulated transistor waveforms.
+Supply measured tuning and timing data for a specific oscillator. Set jitter so every edge interval stays positive.
 
 Use the updated sim/i2s_vip.f from the repository root with UVM compiled first. Additional standalone interfaces and modules require explicit instantiation. The default UVM agent does not automatically enable them. Run standalone tasks only while their pins have no other active driver. Provide external reset and timeout handling.
 
@@ -30,3 +30,8 @@ See the [profile API and configuration](profiles.md). Runtime qualification is d
 ## Charge-pump PLL clock synthesis
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## Closed-loop PLL with measured tuning, jitter and time error
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.
