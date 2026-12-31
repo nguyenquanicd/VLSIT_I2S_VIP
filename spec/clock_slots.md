@@ -25,3 +25,7 @@ Prequeue replies before sync. A missing nonblocking reply supplies zeros in owne
 ## Mixed return formats
 
 See [shared slot decoding](shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.
+
+## Split-slot shared returns
+
+See [Receive independent left and right I2S return windows in one slot](split_slot_returns.md). Runtime qualification remains NOT_RUN.

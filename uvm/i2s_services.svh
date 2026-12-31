@@ -262,6 +262,8 @@ class i2s_tdm_shared_cmd extends i2s_service_item;
   bit p_lsbs[$]; // input
   bit [31:0] p_routes[$]; // input
   bit p_check_release; // input
+  bit p_allow_split_slots;
+  int unsigned p_result_slots[$];
   int p_owners[$]; // output
   int unsigned p_offsets[$]; // output
   logic [31:0] p_captured[$]; // output
@@ -289,6 +291,8 @@ class i2s_tdm_shared_cmd extends i2s_service_item;
     p_lsbs=src.p_lsbs;
     p_routes=src.p_routes;
     p_check_release=src.p_check_release;
+    p_allow_split_slots=src.p_allow_split_slots;
+    p_result_slots=src.p_result_slots;
     p_owners=src.p_owners;
     p_offsets=src.p_offsets;
     p_captured=src.p_captured;
@@ -312,7 +316,8 @@ class i2s_tdm_shared_cmd extends i2s_service_item;
     if(p_rights!==other.p_rights) return 0;
     if(p_lsbs!==other.p_lsbs) return 0;
     if(p_routes!==other.p_routes) return 0;
-    if(p_check_release!==other.p_check_release) return 0;
+    if(p_check_release!==other.p_check_release || p_allow_split_slots!==other.p_allow_split_slots ||
+       p_result_slots!==other.p_result_slots) return 0;
     if(p_owners!==other.p_owners) return 0;
     if(p_offsets!==other.p_offsets) return 0;
     if(p_captured!==other.p_captured) return 0;
@@ -340,7 +345,8 @@ class i2s_tdm_shared_cmd extends i2s_service_item;
       p_offsets,
       p_captured,
       p_flags,
-      p_status);
+      p_status,p_allow_split_slots);
+    p_result_slots=bus.shared_result_slots;
     status=p_status;
   endtask
 endclass

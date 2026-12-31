@@ -113,3 +113,7 @@ See [Pop I2S capture samples atomically across selected slots](spec/capture_grou
 ## Playback commit on frame completion
 
 See [Commit I2S playback samples only after a completed frame](spec/playback_commit.md). Runtime qualification remains NOT_RUN.
+
+## Split-slot shared returns
+
+See [Receive independent left and right I2S return windows in one slot](spec/split_slot_returns.md). Runtime qualification remains NOT_RUN.

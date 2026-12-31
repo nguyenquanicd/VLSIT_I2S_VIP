@@ -31,3 +31,7 @@ The example assigns the first half of slot zero to the controller and the second
 
 
 Runtime qualification remains NOT_RUN.
+
+## Split-slot shared returns
+
+See [Receive independent left and right I2S return windows in one slot](split_slot_returns.md). Runtime qualification remains NOT_RUN.

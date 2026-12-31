@@ -4,7 +4,7 @@ Use tdm_shared or i2s_tdm_shared_seq for an ordinary forward stream and a shared
 
 ## Route table
 
-Specify one entry per peer in widths, rights and lsbs. Widths range from one bit through the slot width. A set rights bit aligns samples to the end of the slot. A set lsbs bit sends the least significant bit first. Append each peer's return_masks to routes in peer order. Each contributes exactly ceil(channels / 32) words, starting with slot zero at bit zero. Bits above the last slot are ignored. Every slot has at most one owner even if samples would occupy different portions of that slot.
+Specify one entry per peer in widths, rights and lsbs. Widths range from one bit through the slot width. A set rights bit aligns samples to the end of the slot. A set lsbs bit sends the least significant bit first. Append each peer's return_masks to routes in peer order. Each contributes exactly ceil(channels / 32) words, starting with slot zero at bit zero. Bits above the last slot are ignored. By default every slot has at most one owner. Split-slot reception can assign nonoverlapping left and right windows to different peers.
 
 An empty forward mask enables all forward slots. The shared decoder records entire return slots in chronological order and unpacks them with the selected peer formats. The intermediate capture requires frames × channels × ceil(slot_width / 32) words. Keep queue lengths within signed 32-bit indexing.
 
@@ -62,3 +62,7 @@ Runtime qualification remains deferred.
 ## Continuous mixed formats
 
 See [slot_stream](slot_stream.md) for independent TX and RX formats and enables per frame and slot. Qualification remains NOT_RUN.
+
+## Split-slot shared returns
+
+See [Receive independent left and right I2S return windows in one slot](split_slot_returns.md). Runtime qualification remains NOT_RUN.
