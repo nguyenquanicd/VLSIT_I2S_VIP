@@ -92,3 +92,7 @@ See the [property inventory](spec/pin_checks.md) for strict_pins configuration, 
 ## Independent channel buffering
 
 See [slot FIFOs and WS recovery](spec/channel_fifo.md) for playback underruns, capture overflow and optional synchronization checks.
+
+## Continuous mixed formats
+
+See [slot_stream](spec/slot_stream.md) for independent TX and RX formats and enables per frame and slot. Qualification remains NOT_RUN.

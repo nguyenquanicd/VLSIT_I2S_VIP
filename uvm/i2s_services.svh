@@ -345,3 +345,93 @@ class i2s_tdm_shared_cmd extends i2s_service_item;
   endtask
 endclass
 typedef i2s_service_seq #(i2s_tdm_shared_cmd) i2s_tdm_shared_seq;
+
+
+class i2s_slot_stream_cmd extends i2s_service_item;
+  `uvm_object_utils(i2s_slot_stream_cmd)
+  int unsigned p_channels; // input
+  int unsigned p_slot_width; // input
+  int unsigned p_sync_bits; // input
+  bit p_delayed; // input
+  bit p_inverted; // input
+  int unsigned p_tx_widths[$]; // input
+  bit p_tx_rights[$]; // input
+  bit p_tx_lsbs[$]; // input
+  logic [31:0] p_samples[$]; // input
+  int unsigned p_rx_widths[$]; // input
+  bit p_rx_rights[$]; // input
+  bit p_rx_lsbs[$]; // input
+  bit p_check_release; // input
+  int unsigned p_offsets[$]; // output
+  logic [31:0] p_captured[$]; // output
+  bit [2:0] p_flags[$]; // output
+  int unsigned p_status; // output
+  function new(string name="i2s_slot_stream_cmd");
+    super.new(name);
+  endfunction
+  virtual function void do_copy(uvm_object rhs);
+    i2s_slot_stream_cmd src;
+    if(!$cast(src,rhs) || src==null) `uvm_fatal("COPY","Unexpected service item")
+    super.do_copy(rhs);
+    p_channels=src.p_channels;
+    p_slot_width=src.p_slot_width;
+    p_sync_bits=src.p_sync_bits;
+    p_delayed=src.p_delayed;
+    p_inverted=src.p_inverted;
+    p_tx_widths=src.p_tx_widths;
+    p_tx_rights=src.p_tx_rights;
+    p_tx_lsbs=src.p_tx_lsbs;
+    p_samples=src.p_samples;
+    p_rx_widths=src.p_rx_widths;
+    p_rx_rights=src.p_rx_rights;
+    p_rx_lsbs=src.p_rx_lsbs;
+    p_check_release=src.p_check_release;
+    p_offsets=src.p_offsets;
+    p_captured=src.p_captured;
+    p_flags=src.p_flags;
+    p_status=src.p_status;
+  endfunction
+  virtual function bit do_compare(uvm_object rhs,uvm_comparer comparer);
+    i2s_slot_stream_cmd other;
+    if(!$cast(other,rhs) || other==null) return 0;
+    if(p_channels!==other.p_channels) return 0;
+    if(p_slot_width!==other.p_slot_width) return 0;
+    if(p_sync_bits!==other.p_sync_bits) return 0;
+    if(p_delayed!==other.p_delayed) return 0;
+    if(p_inverted!==other.p_inverted) return 0;
+    if(p_tx_widths!==other.p_tx_widths) return 0;
+    if(p_tx_rights!==other.p_tx_rights) return 0;
+    if(p_tx_lsbs!==other.p_tx_lsbs) return 0;
+    if(p_samples!==other.p_samples) return 0;
+    if(p_rx_widths!==other.p_rx_widths) return 0;
+    if(p_rx_rights!==other.p_rx_rights) return 0;
+    if(p_rx_lsbs!==other.p_rx_lsbs) return 0;
+    if(p_check_release!==other.p_check_release) return 0;
+    if(p_offsets!==other.p_offsets) return 0;
+    if(p_captured!==other.p_captured) return 0;
+    if(p_flags!==other.p_flags) return 0;
+    if(p_status!==other.p_status) return 0;
+    return super.do_compare(rhs,comparer);
+  endfunction
+  virtual task execute(virtual i2s_if bus);
+    bus.slot_stream(p_channels,
+      p_slot_width,
+      p_sync_bits,
+      p_delayed,
+      p_inverted,
+      p_tx_widths,
+      p_tx_rights,
+      p_tx_lsbs,
+      p_samples,
+      p_rx_widths,
+      p_rx_rights,
+      p_rx_lsbs,
+      p_check_release,
+      p_offsets,
+      p_captured,
+      p_flags,
+      p_status);
+    status=p_status;
+  endtask
+endclass
+typedef i2s_service_seq #(i2s_slot_stream_cmd) i2s_slot_stream_seq;

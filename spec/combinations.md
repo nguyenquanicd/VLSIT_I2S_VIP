@@ -40,3 +40,7 @@ See [shared slot decoding](shared_formats.md) for separate peer widths, alignmen
 ## Independent channel buffering
 
 See [slot FIFOs and WS recovery](channel_fifo.md) for playback underruns, capture overflow and optional synchronization checks.
+
+## Continuous mixed formats
+
+See [slot_stream](slot_stream.md) for independent TX and RX formats and enables per frame and slot. Qualification remains NOT_RUN.

@@ -58,3 +58,7 @@ Set idle_ws low for active-high sync. Call once with two distinct, idle responde
 ~~~
 
 Runtime qualification remains deferred.
+
+## Continuous mixed formats
+
+See [slot_stream](slot_stream.md) for independent TX and RX formats and enables per frame and slot. Qualification remains NOT_RUN.

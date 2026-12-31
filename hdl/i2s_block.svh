@@ -194,3 +194,68 @@ task automatic tdm_shared(input int unsigned channels,width,slot_width,sync_bits
   status=decode_slot_returns(channels,slot_width,widths,rights,lsbs,routes,check_release,
                              raw,owners,offsets,captured,flags);
 endtask
+
+task automatic slot_stream(input int unsigned channels,slot_width,sync_bits,
+    input bit delayed,inverted,input int unsigned tx_widths[$],
+    input bit tx_rights[$],tx_lsbs[$],input logic [31:0] samples[$],
+    input int unsigned rx_widths[$],input bit rx_rights[$],rx_lsbs[$],
+    input bit check_release,output int unsigned offsets[$],
+    output logic [31:0] captured[$],output bit [2:0] flags[$],output int unsigned status);
+  logic [31:0] outgoing[$],incoming[$];
+  bit [31:0] all_slots[$];
+  int unsigned count,stride,cursor;
+  longint unsigned words;
+  status=1; offsets.delete(); captured.delete(); flags.delete();
+  count=tx_widths.size();
+  if(!channels || !slot_width || slot_width>32'h7fffffff || !count ||
+     (!sync_bits && channels!=2) || sync_bits>=64'(channels)*slot_width) return;
+  if(count%channels || tx_rights.size()!=count || tx_lsbs.size()!=count ||
+     rx_widths.size()!=count || rx_rights.size()!=count || rx_lsbs.size()!=count) return;
+  stride=(slot_width-1)/32+1;
+  if(64'(count)*stride>=32'h7fffffff) return;
+  words=0;
+  foreach(tx_widths[i]) begin
+    if(tx_widths[i]>slot_width || rx_widths[i]>slot_width) return;
+    words+=(tx_widths[i]+31)/32;
+  end
+  if(words!=samples.size()) return;
+
+  // Reuse the full-slot LSB-first transport so WS lookahead crosses frame boundaries.
+  cursor=0;
+  foreach(tx_widths[i]) begin
+    int n,first;
+    n=tx_widths[i]; first=tx_rights[i]?slot_width-n:0;
+    repeat(stride) outgoing.push_back(0);
+    for(int j=0;j<n;j++) begin
+      int k;
+      k=tx_lsbs[i]?j:n-1-j;
+      outgoing[i*stride+(first+j)/32][(first+j)%32]=samples[cursor+k/32][k%32];
+    end
+    cursor+=(tx_widths[i]+31)/32;
+  end
+  tdm_duplex(channels,slot_width,slot_width,sync_bits,delayed,inverted,0,1,
+             all_slots,outgoing,slot_width,0,1,all_slots,incoming,status);
+  if(status) return;
+  offsets.push_back(0);
+  foreach(rx_widths[i]) begin
+    int n,first,base;
+    bit [2:0] fault;
+    n=rx_widths[i]; first=rx_rights[i]?slot_width-n:0;
+    base=captured.size(); fault=0;
+    repeat((rx_widths[i]+31)/32) captured.push_back(0);
+    for(int j=0;j<slot_width;j++) begin
+      logic v;
+      v=incoming[i*stride+j/32][j%32];
+      if(j>=first && j<first+n) begin
+        int k;
+        k=rx_lsbs[i]?j-first:n-1-(j-first);
+        captured[base+k/32][k%32]=v;
+        if(v===1'bx) fault[0]=1;
+        if(v===1'bz) fault[1]=1;
+      end else if(check_release && v!==1'bz) fault[2]=1;
+    end
+    offsets.push_back(captured.size());
+    flags.push_back(fault);
+    if(fault) status=3;
+  end
+endtask
