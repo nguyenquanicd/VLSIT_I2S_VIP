@@ -93,3 +93,7 @@ See [slot_stream](spec/slot_stream.md) for independent TX and RX formats and ena
 ## Mixed slot peers
 
 See [Decode and respond to independent I2S and TDM slot formats per frame](spec/mixed_peers.md). Runtime qualification remains NOT_RUN.
+
+## Mixed slot FIFOs
+
+See [Combine variable slot formats with per-channel I2S capture and playback](spec/mixed_fifo.md). Runtime qualification remains NOT_RUN.

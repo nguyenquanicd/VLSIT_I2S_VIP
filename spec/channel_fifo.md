@@ -1,6 +1,6 @@
 # Per-channel I2S and TDM buffering
 
-Configure the frame and masks first. Call configure_streams before serve() for independent nonblocking playback and recording. Leaving this call out retains whole-frame reply selection. Streaming bypasses route, key and mailbox replies. Keep the format fixed during service.
+Configure the frame and masks first. Call configure_streams before serve() for independent nonblocking playback and recording. Leaving this call out retains whole-frame reply selection. Streaming bypasses route, key and mailbox replies. Keep physical slot timing fixed during service. Use queue_formats for per-frame sample changes.
 
 ```systemverilog
   logic clk,rst_n,bclk,ws,sd,sd_return;
@@ -44,3 +44,7 @@ Reset clears playback, recorded and repeat history. Configuration and cumulative
 ## Mixed slot peers
 
 See [Decode and respond to independent I2S and TDM slot formats per frame](mixed_peers.md). Runtime qualification remains NOT_RUN.
+
+## Mixed slot FIFOs
+
+See [Combine variable slot formats with per-channel I2S capture and playback](mixed_fifo.md). Runtime qualification remains NOT_RUN.

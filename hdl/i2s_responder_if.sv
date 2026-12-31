@@ -27,7 +27,7 @@ package i2s_responder_pkg;
     bit write;
     int unsigned delay_cycles,count;
     logic [31:0] data[$],mask[$],side[$];
-    bit [31:0] starved[$],overflowed[$];
+    bit [31:0] starved[$],overflowed[$],width_errors[$];
     int unsigned sync_slot,sync_bit;
     function logic [31:0] word(int unsigned i);
       return i<data.size()?data[i]:0;
@@ -125,6 +125,9 @@ interface i2s_responder_if  (
   typedef sample_t sample_queue_t[$];
   sample_queue_t playback[int unsigned],recorded[int unsigned];
   sample_t previous[int unsigned];
+  typedef int unsigned widths_t[$];
+  widths_t playback_width[int unsigned],record_width[int unsigned];
+  int unsigned previous_width[int unsigned];
   int unsigned empty_policy[int unsigned];
   longint unsigned underruns[int unsigned],overruns[int unsigned],sync_errors;
   int unsigned playback_depth,record_depth,sync_width;
@@ -140,40 +143,59 @@ interface i2s_responder_if  (
     sync_width=pulse_width; stream_mode=1;
   endfunction
 
-  function automatic bit push_return(input int unsigned channel,input sample_t words);
-    int unsigned width;
-    width=separate_return?return_bits:sample_bits;
-    if(!stream_mode || channel>=slots || !width || words.size()!=(width-1)/32+1)
-      return 0;
-    if(!playback.exists(channel)) playback[channel]={};
+  function automatic bit push_sample(input int unsigned channel,width,input sample_t words);
+    if(!stream_mode || channel>=slots || !width || width>slot_bits ||
+       words.size()!=(width-1)/32+1) return 0;
+    if(!playback.exists(channel)) begin
+      playback[channel]={}; playback_width[channel]={};
+    end
     if(playback[channel].size()>=playback_depth) return 0;
     playback[channel].push_back(words);
+    playback_width[channel].push_back(width);
+    return 1;
+  endfunction
+
+  function automatic bit push_return(input int unsigned channel,input sample_t words);
+    return push_sample(channel,separate_return?return_bits:sample_bits,words);
+  endfunction
+
+  function automatic bit pop_sample(input int unsigned channel,output int unsigned width,
+      output sample_t words);
+    width=0; words.delete();
+    if(!recorded.exists(channel) || !recorded[channel].size()) return 0;
+    words=recorded[channel].pop_front();
+    width=record_width[channel].pop_front();
     return 1;
   endfunction
 
   function automatic bit pop_capture(input int unsigned channel,output sample_t words);
-    words.delete();
-    if(!recorded.exists(channel) || !recorded[channel].size()) return 0;
-    words=recorded[channel].pop_front();
-    return 1;
+    int unsigned width;
+    return pop_sample(channel,width,words);
   endfunction
 
   function automatic packet prepare_stream(input packet q,input int unsigned stride,
       ref bit [31:0] drive[$]);
     packet r;
     r=new();
-    repeat(q.mask.size()) begin q.starved.push_back(0); q.overflowed.push_back(0); end
+    repeat(q.mask.size()) begin q.starved.push_back(0); q.overflowed.push_back(0); q.width_errors.push_back(0); end
     for(int i=0;i<slots;i++) begin
       sample_t words;
       words.delete();
       if(drive[i/32][i%32]) begin
+        int unsigned width;
+        width=q.formats.size()?q.formats[i].reverse_bits:(separate_return?return_bits:sample_bits);
         if(playback.exists(i) && playback[i].size()) begin
           words=playback[i].pop_front();
-          previous[i]=words;
-        end else begin
+          if(playback_width[i].pop_front()!=width) begin
+            words.delete(); q.width_errors[i/32][i%32]=1;
+          end else begin
+            previous[i]=words; previous_width[i]=width;
+          end
+        end
+        if(!words.size()) begin
           q.starved[i/32][i%32]=1; underruns[i]++;
           if(empty_policy.exists(i)) case(empty_policy[i])
-            1: if(previous.exists(i)) words=previous[i];
+            1: if(previous.exists(i) && previous_width[i]==width) words=previous[i];
             2: drive[i/32][i%32]=0;
             default: ;
           endcase
@@ -187,14 +209,17 @@ interface i2s_responder_if  (
   function automatic void store_stream(input packet q,input int unsigned stride);
     for(int i=0;i<slots;i++) if(q.mask[i/32][i%32]) begin
       sample_t words;
-      if(!recorded.exists(i)) recorded[i]={};
+      int unsigned width;
+      width=q.formats.size()?q.formats[i].forward_bits:sample_bits;
+      if(!recorded.exists(i)) begin recorded[i]={}; record_width[i]={}; end
       if(recorded[i].size()>=record_depth) begin
         q.overflowed[i/32][i%32]=1; overruns[i]++;
         if(!overwrite_oldest) continue;
-        void'(recorded[i].pop_front());
+        void'(recorded[i].pop_front()); void'(record_width[i].pop_front());
       end
       words.delete();
-      for(int j=0;j<stride;j++) words.push_back(q.data[i*stride+j]);
+      for(int j=0;j<(width+31)/32;j++) words.push_back(q.data[i*stride+j]);
+      record_width[i].push_back(width);
       recorded[i].push_back(words);
     end
   endfunction
@@ -210,6 +235,13 @@ interface i2s_responder_if  (
   endfunction
 
   packet slot_plans[$];
+  function automatic bit queue_formats(input frame_format_t formats);
+    packet plan;
+    if(!stream_mode || !valid_frame(slots,slot_bits,formats)) return 0;
+    plan=new(); plan.formats=formats; plan.slot_stride=(slot_bits-1)/32+1;
+    slot_plans.push_back(plan);
+    return 1;
+  endfunction
   // Expand compact playback into constant-stride storage outside BCLK activity.
   function automatic bit post_slots(input frame_format_t formats,input sample_t words);
     packet plan;
@@ -272,6 +304,7 @@ interface i2s_responder_if  (
         reverse[i/32][i%32]=q.formats[i].reverse_bits!=0;
         q.side[i/32]=reverse[i/32];
       end
+      if(stream_mode) r=prepare_stream(q,tx_chunks,reverse);
     end else if(stream_mode) r=prepare_stream(q,tx_chunks,reverse);
     else if(by_route.exists(key)) begin
       r=by_route[key].pop_front();
@@ -347,6 +380,8 @@ interface i2s_responder_if  (
       disable fork;
       idle();
       previous.delete(); recorded.delete(); playback.delete();
+      previous_width.delete(); record_width.delete(); playback_width.delete();
+      if(stream_mode) slot_plans.delete();
       reset_epoch++;
       if(flush_on_reset) discard_queued();
     end

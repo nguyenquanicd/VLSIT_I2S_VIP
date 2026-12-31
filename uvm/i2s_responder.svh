@@ -29,6 +29,16 @@ class i2s_responder extends uvm_component;
                           input i2s_responder_pkg::packet response);
     return vif.post_route(count,forward,reverse,response);
   endfunction
+  function bit queue_formats(input i2s_responder_pkg::frame_format_t formats);
+    return vif.queue_formats(formats);
+  endfunction
+  function bit push_sample(input int unsigned channel,width,input logic [31:0] words[$]);
+    return vif.push_sample(channel,width,words);
+  endfunction
+  function bit pop_sample(input int unsigned channel,output int unsigned width,
+                          output logic [31:0] words[$]);
+    return vif.pop_sample(channel,width,words);
+  endfunction
   function bit push_return(int unsigned channel,input logic [31:0] words[$]);
     return vif.push_return(channel,words);
   endfunction
