@@ -22,3 +22,7 @@ Set `same_frame` when the data consumer needs aligned slots. Alignment is checke
 
 
 Runtime qualification remains NOT_RUN.
+
+## Playback commit on frame completion
+
+See [Commit I2S playback samples only after a completed frame](playback_commit.md). Runtime qualification remains NOT_RUN.

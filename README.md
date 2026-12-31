@@ -116,3 +116,7 @@ See [Drive shared TDM data only in configured forward bit windows](spec/shared_d
 ## Atomic capture groups
 
 See [Pop I2S capture samples atomically across selected slots](spec/capture_groups.md). Runtime qualification remains NOT_RUN.
+
+## Playback commit on frame completion
+
+See [Commit I2S playback samples only after a completed frame](spec/playback_commit.md). Runtime qualification remains NOT_RUN.
