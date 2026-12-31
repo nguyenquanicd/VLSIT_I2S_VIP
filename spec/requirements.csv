@@ -1,3 +1,8 @@
-id,kind,expression,status
-I2S_001,ASSERT,"$rose(bclk) |-> !$isunknown({ws,sd})",NOT_RUN
-I2S_002,COVER,"$rose(bclk)",NOT_RUN
+id,kind,expression,status,label,disable_iff
+I2S_001,ASSERT,"$rose(bclk) |-> !$isunknown({ws,sd})",NOT_RUN,a_i2s_001,rst_n!==1'b1
+I2S_002,COVER,$rose(bclk),NOT_RUN,c_i2s_activity,rst_n!==1'b1
+C_I2S_FAULT_CONDITION,COVER,($rose(bclk)),NOT_RUN,c_i2s_fault_condition,rst_n!==1'b1
+A_I2S_CLOCK,ASSERT,(1) |-> (!$isunknown(bclk)),NOT_RUN,a_i2s_clock,rst_n!==1'b1 || !strict_pins
+C_I2S_CLOCK_TRIGGER,COVER,(1),NOT_RUN,c_i2s_clock_trigger,rst_n!==1'b1 || !strict_pins
+A_I2S_SELECT,ASSERT,($fell(bclk)) |-> (!$isunknown(ws)),NOT_RUN,a_i2s_select,rst_n!==1'b1 || !strict_pins
+C_I2S_SELECT_TRIGGER,COVER,($fell(bclk)),NOT_RUN,c_i2s_select_trigger,rst_n!==1'b1 || !strict_pins

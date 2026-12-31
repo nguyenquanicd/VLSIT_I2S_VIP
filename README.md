@@ -84,3 +84,7 @@ See [audio clock and shared return configuration](spec/clock_slots.md) for edge 
 ## Mixed return formats
 
 See [shared slot decoding](spec/shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.
+
+## Base pin checks
+
+See the [property inventory](spec/pin_checks.md) for strict_pins configuration, signal assumptions and runtime status.
