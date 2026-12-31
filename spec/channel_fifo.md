@@ -48,3 +48,7 @@ See [Decode and respond to independent I2S and TDM slot formats per frame](mixed
 ## Mixed slot FIFOs
 
 See [Combine variable slot formats with per-channel I2S capture and playback](mixed_fifo.md). Runtime qualification remains NOT_RUN.
+
+## Slot FIFO policies
+
+See [Configure I2S slot FIFO policies and admit playback groups atomically](slot_fifo_policy.md). Runtime qualification remains NOT_RUN.

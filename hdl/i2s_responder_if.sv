@@ -128,10 +128,55 @@ interface i2s_responder_if  (
   typedef int unsigned widths_t[$];
   widths_t playback_width[int unsigned],record_width[int unsigned];
   int unsigned previous_width[int unsigned];
-  int unsigned empty_policy[int unsigned];
   longint unsigned underruns[int unsigned],overruns[int unsigned],sync_errors;
   int unsigned playback_depth,record_depth,sync_width;
   bit stream_mode,overwrite_oldest,check_sync;
+  int unsigned empty_policy[int unsigned];
+  typedef struct packed {
+    int unsigned play_limit,capture_limit;
+    bit overwrite,hold_width;
+  } channel_policy_t;
+  channel_policy_t channel_policy[int unsigned];
+
+  function automatic bit configure_channel(input int unsigned channel,play_limit,capture_limit,
+      input bit overwrite,input int unsigned on_empty=0,input bit hold_width=0);
+    if(running || !stream_mode || channel>=slots || !play_limit || !capture_limit ||
+       on_empty>2 || (playback.exists(channel) && playback[channel].size()>play_limit))
+      return 0;
+    channel_policy[channel]='{play_limit,capture_limit,overwrite,hold_width};
+    empty_policy[channel]=on_empty;
+    return 1;
+  endfunction
+
+  function automatic int unsigned play_capacity(input int unsigned channel);
+    return channel_policy.exists(channel)?channel_policy[channel].play_limit:playback_depth;
+  endfunction
+
+  function automatic bit push_group(input int unsigned channels[$],widths[$],input sample_t words);
+    bit seen[int unsigned];
+    longint unsigned required_words;
+    int offset;
+    if(!stream_mode || !channels.size() || widths.size()!=channels.size()) return 0;
+    required_words=0;
+    foreach(channels[i]) begin
+      int unsigned ch;
+      ch=channels[i];
+      if(ch>=slots || seen.exists(ch) || !widths[i] || widths[i]>slot_bits) return 0;
+      if(playback.exists(ch) && playback[ch].size()>=play_capacity(ch)) return 0;
+      seen[ch]=1;
+      required_words+=(widths[i]-1)/32+1;
+      if(required_words>words.size()) return 0;
+    end
+    if(required_words!=words.size()) return 0;
+    offset=0;
+    foreach(channels[i]) begin
+      int n;
+      n=(widths[i]-1)/32+1;
+      void'(push_sample(channels[i],widths[i],words[offset:offset+n-1]));
+      offset+=n;
+    end
+    return 1;
+  endfunction
 
   function automatic void configure_streams(input int unsigned play_limit,record_limit,
       input bit overwrite=0,validate_sync=0,input int unsigned pulse_width=1);
@@ -149,7 +194,7 @@ interface i2s_responder_if  (
     if(!playback.exists(channel)) begin
       playback[channel]={}; playback_width[channel]={};
     end
-    if(playback[channel].size()>=playback_depth) return 0;
+    if(playback[channel].size()>=play_capacity(channel)) return 0;
     playback[channel].push_back(words);
     playback_width[channel].push_back(width);
     return 1;
@@ -185,10 +230,15 @@ interface i2s_responder_if  (
         int unsigned width;
         width=q.formats.size()?q.formats[i].reverse_bits:(separate_return?return_bits:sample_bits);
         if(playback.exists(i) && playback[i].size()) begin
-          words=playback[i].pop_front();
-          if(playback_width[i].pop_front()!=width) begin
-            words.delete(); q.width_errors[i/32][i%32]=1;
+          if(playback_width[i][0]!=width) begin
+            q.width_errors[i/32][i%32]=1;
+            if(!channel_policy.exists(i) || !channel_policy[i].hold_width) begin
+              void'(playback[i].pop_front());
+              void'(playback_width[i].pop_front());
+            end
           end else begin
+            words=playback[i].pop_front();
+            void'(playback_width[i].pop_front());
             previous[i]=words; previous_width[i]=width;
           end
         end
@@ -209,12 +259,15 @@ interface i2s_responder_if  (
   function automatic void store_stream(input packet q,input int unsigned stride);
     for(int i=0;i<slots;i++) if(q.mask[i/32][i%32]) begin
       sample_t words;
-      int unsigned width;
+      int unsigned width,capacity;
+      bit overwrite;
+      capacity=channel_policy.exists(i)?channel_policy[i].capture_limit:record_depth;
+      overwrite=channel_policy.exists(i)?channel_policy[i].overwrite:overwrite_oldest;
       width=q.formats.size()?q.formats[i].forward_bits:sample_bits;
       if(!recorded.exists(i)) begin recorded[i]={}; record_width[i]={}; end
-      if(recorded[i].size()>=record_depth) begin
+      if(recorded[i].size()>=capacity) begin
         q.overflowed[i/32][i%32]=1; overruns[i]++;
-        if(!overwrite_oldest) continue;
+        if(!overwrite) continue;
         void'(recorded[i].pop_front()); void'(record_width[i].pop_front());
       end
       words.delete();

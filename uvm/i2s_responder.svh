@@ -39,6 +39,14 @@ class i2s_responder extends uvm_component;
                           output logic [31:0] words[$]);
     return vif.pop_sample(channel,width,words);
   endfunction
+  function bit configure_channel(input int unsigned channel,play_limit,capture_limit,
+      input bit overwrite,input int unsigned on_empty=0,input bit hold_width=0);
+    return vif.configure_channel(channel,play_limit,capture_limit,overwrite,on_empty,hold_width);
+  endfunction
+  function bit push_group(input int unsigned channels[$],widths[$],
+                          input logic [31:0] words[$]);
+    return vif.push_group(channels,widths,words);
+  endfunction
   function bit push_return(int unsigned channel,input logic [31:0] words[$]);
     return vif.push_return(channel,words);
   endfunction

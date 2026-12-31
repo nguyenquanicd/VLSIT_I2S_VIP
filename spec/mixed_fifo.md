@@ -46,3 +46,7 @@ Before the example, configure active-high TDM with idle_ws low, two 48-bit slots
 
 
 Runtime qualification remains NOT_RUN.
+
+## Slot FIFO policies
+
+See [Configure I2S slot FIFO policies and admit playback groups atomically](slot_fifo_policy.md). Runtime qualification remains NOT_RUN.
