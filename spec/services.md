@@ -42,3 +42,7 @@ See [audio clock and shared return configuration](clock_slots.md) for edge selec
 ## Mixed return formats
 
 See [shared slot decoding](shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.
+
+## Independent channel buffering
+
+See [slot FIFOs and WS recovery](channel_fifo.md) for playback underruns, capture overflow and optional synchronization checks.

@@ -88,3 +88,7 @@ See [shared slot decoding](spec/shared_formats.md) for separate peer widths, ali
 ## Base pin checks
 
 See the [property inventory](spec/pin_checks.md) for strict_pins configuration, signal assumptions and runtime status.
+
+## Independent channel buffering
+
+See [slot FIFOs and WS recovery](spec/channel_fifo.md) for playback underruns, capture overflow and optional synchronization checks.

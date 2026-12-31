@@ -10,6 +10,8 @@ package i2s_responder_pkg;
     bit write;
     int unsigned delay_cycles,count;
     logic [31:0] data[$],mask[$],side[$];
+    bit [31:0] starved[$],overflowed[$];
+    int unsigned sync_slot,sync_bit;
     function logic [31:0] word(int unsigned i);
       return i<data.size()?data[i]:0;
     endfunction
@@ -101,6 +103,95 @@ interface i2s_responder_if  (
     by_route[key].push_back(snapshot);
     return 1;
   endfunction
+  // Optional, independently buffered channels. No waiting on an audio edge.
+  typedef logic [31:0] sample_t[$];
+  typedef sample_t sample_queue_t[$];
+  sample_queue_t playback[int unsigned],recorded[int unsigned];
+  sample_t previous[int unsigned];
+  int unsigned empty_policy[int unsigned];
+  longint unsigned underruns[int unsigned],overruns[int unsigned],sync_errors;
+  int unsigned playback_depth,record_depth,sync_width;
+  bit stream_mode,overwrite_oldest,check_sync;
+
+  function automatic void configure_streams(input int unsigned play_limit,record_limit,
+      input bit overwrite=0,validate_sync=0,input int unsigned pulse_width=1);
+    if(running || !play_limit || !record_limit || !slots || !slot_bits ||
+       (validate_sync && (tdm?(!pulse_width || pulse_width>=64'(slots)*slot_bits):slots!=2)))
+      $fatal(1,"Invalid I2S stream configuration");
+    playback_depth=play_limit; record_depth=record_limit;
+    overwrite_oldest=overwrite; check_sync=validate_sync;
+    sync_width=pulse_width; stream_mode=1;
+  endfunction
+
+  function automatic bit push_return(input int unsigned channel,input sample_t words);
+    int unsigned width;
+    width=separate_return?return_bits:sample_bits;
+    if(!stream_mode || channel>=slots || !width || words.size()!=(width-1)/32+1)
+      return 0;
+    if(!playback.exists(channel)) playback[channel]={};
+    if(playback[channel].size()>=playback_depth) return 0;
+    playback[channel].push_back(words);
+    return 1;
+  endfunction
+
+  function automatic bit pop_capture(input int unsigned channel,output sample_t words);
+    words.delete();
+    if(!recorded.exists(channel) || !recorded[channel].size()) return 0;
+    words=recorded[channel].pop_front();
+    return 1;
+  endfunction
+
+  function automatic packet prepare_stream(input packet q,input int unsigned stride,
+      ref bit [31:0] drive[$]);
+    packet r;
+    r=new();
+    repeat(q.mask.size()) begin q.starved.push_back(0); q.overflowed.push_back(0); end
+    for(int i=0;i<slots;i++) begin
+      sample_t words;
+      words.delete();
+      if(drive[i/32][i%32]) begin
+        if(playback.exists(i) && playback[i].size()) begin
+          words=playback[i].pop_front();
+          previous[i]=words;
+        end else begin
+          q.starved[i/32][i%32]=1; underruns[i]++;
+          if(empty_policy.exists(i)) case(empty_policy[i])
+            1: if(previous.exists(i)) words=previous[i];
+            2: drive[i/32][i%32]=0;
+            default: ;
+          endcase
+        end
+      end
+      for(int j=0;j<stride;j++) r.data.push_back(j<words.size()?words[j]:0);
+    end
+    return r;
+  endfunction
+
+  function automatic void store_stream(input packet q,input int unsigned stride);
+    for(int i=0;i<slots;i++) if(q.mask[i/32][i%32]) begin
+      sample_t words;
+      if(!recorded.exists(i)) recorded[i]={};
+      if(recorded[i].size()>=record_depth) begin
+        q.overflowed[i/32][i%32]=1; overruns[i]++;
+        if(!overwrite_oldest) continue;
+        void'(recorded[i].pop_front());
+      end
+      words.delete();
+      for(int j=0;j<stride;j++) words.push_back(q.data[i*stride+j]);
+      recorded[i].push_back(words);
+    end
+  endfunction
+
+  function automatic bit sync_valid(input int unsigned channel,position);
+    longint unsigned phase_no;
+    bit level;
+    phase_no=64'(channel)*slot_bits+position+one_bit_delay;
+    // At the delayed final bit WS may announce another frame or idle.
+    if(phase_no==64'(slots)*slot_bits) return !$isunknown(ws);
+    level=tdm?(phase_no<sync_width):(phase_no>=slot_bits);
+    return ws===(level^invert_ws);
+  endfunction
+
   task automatic respond();
     packet q,r;
     int unsigned chunks,tx_bits,tx_chunks;
@@ -131,7 +222,8 @@ interface i2s_responder_if  (
       q.side.push_back(reverse[i]);
     end
     key=route_key(slots,forward,reverse);
-    if(by_route.exists(key)) begin
+    if(stream_mode) r=prepare_stream(q,tx_chunks,reverse);
+    else if(by_route.exists(key)) begin
       r=by_route[key].pop_front();
       if(!by_route[key].size()) by_route.delete(key);
     end else if(slots>32) next_reply(r);
@@ -146,6 +238,8 @@ interface i2s_responder_if  (
         index=lsb_first?pos:int'(sample_bits)-pos-1;
         word_no=slot*chunks+index/32;
         sd_return=release_unused?1'bz:1'b0;
+        if(stream_mode && q.side[slot/32][slot%32] && !reverse[slot/32][slot%32])
+          sd_return=1'bz;
         if(reverse[slot/32][slot%32]) begin
           int tx_pos,tx_index;
           tx_pos=j-((separate_return?return_right:right_justified)?slot_bits-tx_bits:0);
@@ -155,12 +249,21 @@ interface i2s_responder_if  (
           end
         end
         wait_capture();
+        if(stream_mode && check_sync && !sync_valid(slot,j)) begin
+          q.code=2; q.sync_slot=slot; q.sync_bit=j; q.count=slot;
+          sync_errors++; notify_request(q);
+          pending_sync=0; launch_consumed=0;
+          sd_return=release_unused?1'bz:1'b0;
+          return;
+        end
         if(enabled && pos>=0 && pos<sample_bits) q.data[word_no][index%32]=sd;
         if(j+1<slot_bits || slot+1<slots) wait_launch();
         else if(one_bit_delay) pending_sync=(ws===(tdm^invert_ws));
       end
     end
-    q.count=slots; notify_request(q);
+    q.count=slots;
+    if(stream_mode) store_stream(q,chunks);
+    notify_request(q);
     if(release_unused) begin
       // Hold the final bit through capture, then release on the next
       // launch edge even if the responder blocks waiting for a reply.
@@ -183,6 +286,7 @@ interface i2s_responder_if  (
       join_any
       disable fork;
       idle();
+      previous.delete(); recorded.delete(); playback.delete();
       reset_epoch++;
       if(flush_on_reset) discard_queued();
     end

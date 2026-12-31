@@ -78,3 +78,7 @@ See [independent sample formats and full-width frame policies](duplex.md).
 ## BCLK and slot ownership
 
 See [audio clock and shared return configuration](clock_slots.md) for edge selection, rational phase lengths and high-impedance slots.
+
+## Independent channel buffering
+
+See [slot FIFOs and WS recovery](channel_fifo.md) for playback underruns, capture overflow and optional synchronization checks.

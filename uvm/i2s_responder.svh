@@ -25,6 +25,12 @@ class i2s_responder extends uvm_component;
                           input i2s_responder_pkg::packet response);
     return vif.post_route(count,forward,reverse,response);
   endfunction
+  function bit push_return(int unsigned channel,input logic [31:0] words[$]);
+    return vif.push_return(channel,words);
+  endfunction
+  function bit pop_capture(int unsigned channel,output logic [31:0] words[$]);
+    return vif.pop_capture(channel,words);
+  endfunction
   task run_phase(uvm_phase phase);
     i2s_responder_pkg::packet p;
     fork
