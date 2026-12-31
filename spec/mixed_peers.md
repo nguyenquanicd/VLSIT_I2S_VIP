@@ -46,3 +46,7 @@ The example uses a 40-bit right-aligned forward sample and changes the second sl
 
 
 Runtime qualification remains NOT_RUN.
+
+## Shared data direction
+
+See [Drive shared TDM data only in configured forward bit windows](shared_data.md). Runtime qualification remains NOT_RUN.

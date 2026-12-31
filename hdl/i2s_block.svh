@@ -61,12 +61,15 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
     input bit [31:0] masks[$],input logic [31:0] samples[$],
     input int unsigned return_width,input bit return_right,return_lsb,
     input bit [31:0] return_masks[$],
-    output logic [31:0] captured[$],output int unsigned status);
+    output logic [31:0] captured[$],output int unsigned status,
+    input bit [31:0] drive_words[$]={});
   int unsigned chunks,frames,per_frame,rx_chunks;
   longint unsigned frame_bits;
   status=1; captured.delete();
   if(!channels || !width || width>slot_width || slot_width>32'h7fffffff ||
      (!sync_bits && channels!=2) || !samples.size()) return;
+  if(drive_words.size() && drive_words.size()!=samples.size()) return;
+  if(shared_sd && (!drive_words.size() || width!=slot_width || !lsb || right_align)) return;
   chunks=(width-1)/32+1;
   frame_bits=64'(channels)*slot_width;
   if(sync_bits>=frame_bits || 64'(channels)*chunks>samples.size()) return;
@@ -80,7 +83,7 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
   if(64'(frames)*channels*rx_chunks>32'h7fffffff) return;
   repeat(frames*channels*rx_chunks) captured.push_back(0);
   // Supply an inactive sync sample even between separately submitted calls.
-  bclk=invert_bclk; sd=0; ws=inverted^(sync_bits==0); capture_phase(); launch_phase();
+  bclk=invert_bclk; sd=0; sd_oe=!shared_sd; ws=inverted^(sync_bits==0); capture_phase(); launch_phase();
   if(delayed) begin ws=inverted^(sync_bits!=0); capture_phase(); launch_phase(); end
   for(int f=0;f<frames;f++) begin
     for(int ch=0;ch<channels;ch++) begin
@@ -95,8 +98,11 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
         at=j-(right_align?slot_width-width:0);
         index=lsb?at:int'(width)-1-at;
         word_no=f*per_frame+ch*chunks+index/32;
-        sd=0;
-        if(enabled && at>=0 && at<width) sd=samples[word_no][index%32];
+        sd=0; sd_oe=!shared_sd;
+        if(enabled && at>=0 && at<width) begin
+          sd=samples[word_no][index%32];
+          if(shared_sd) sd_oe=drive_words[word_no][index%32];
+        end
         capture_phase();
         at=j-(return_right?slot_width-return_width:0);
         if(at>=0 && at<return_width &&
@@ -109,7 +115,7 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
       end
     end
   end
-  sd=0; ws=inverted^(sync_bits==0); status=0;
+  sd=0; sd_oe=!shared_sd; ws=inverted^(sync_bits==0); status=0;
 endtask
 
 
@@ -202,7 +208,7 @@ task automatic slot_stream(input int unsigned channels,slot_width,sync_bits,
     input bit check_release,output int unsigned offsets[$],
     output logic [31:0] captured[$],output bit [2:0] flags[$],output int unsigned status);
   logic [31:0] outgoing[$],incoming[$];
-  bit [31:0] all_slots[$];
+  bit [31:0] all_slots[$],drive_words[$];
   int unsigned count,stride,cursor;
   longint unsigned words;
   status=1; offsets.delete(); captured.delete(); flags.delete();
@@ -215,7 +221,12 @@ task automatic slot_stream(input int unsigned channels,slot_width,sync_bits,
   if(64'(count)*stride>=32'h7fffffff) return;
   words=0;
   foreach(tx_widths[i]) begin
+    int tx_first,rx_first;
     if(tx_widths[i]>slot_width || rx_widths[i]>slot_width) return;
+    tx_first=tx_rights[i]?slot_width-tx_widths[i]:0;
+    rx_first=rx_rights[i]?slot_width-rx_widths[i]:0;
+    if(shared_sd && tx_widths[i] && rx_widths[i] &&
+       tx_first<rx_first+rx_widths[i] && rx_first<tx_first+tx_widths[i]) return;
     words+=(tx_widths[i]+31)/32;
   end
   if(words!=samples.size()) return;
@@ -225,16 +236,20 @@ task automatic slot_stream(input int unsigned channels,slot_width,sync_bits,
   foreach(tx_widths[i]) begin
     int n,first;
     n=tx_widths[i]; first=tx_rights[i]?slot_width-n:0;
-    repeat(stride) outgoing.push_back(0);
+    repeat(stride) begin
+      outgoing.push_back(0);
+      if(shared_sd) drive_words.push_back(0);
+    end
     for(int j=0;j<n;j++) begin
       int k;
       k=tx_lsbs[i]?j:n-1-j;
+      if(shared_sd) drive_words[i*stride+(first+j)/32][(first+j)%32]=1;
       outgoing[i*stride+(first+j)/32][(first+j)%32]=samples[cursor+k/32][k%32];
     end
     cursor+=(tx_widths[i]+31)/32;
   end
   tdm_duplex(channels,slot_width,slot_width,sync_bits,delayed,inverted,0,1,
-             all_slots,outgoing,slot_width,0,1,all_slots,incoming,status);
+             all_slots,outgoing,slot_width,0,1,all_slots,incoming,status,drive_words);
   if(status) return;
   offsets.push_back(0);
   foreach(rx_widths[i]) begin
@@ -252,7 +267,10 @@ task automatic slot_stream(input int unsigned channels,slot_width,sync_bits,
         captured[base+k/32][k%32]=v;
         if(v===1'bx) fault[0]=1;
         if(v===1'bz) fault[1]=1;
-      end else if(check_release && v!==1'bz) fault[2]=1;
+      end else if(check_release && (!shared_sd || !drive_words[i*stride+j/32][j%32]) &&
+                  v!==1'bz) fault[2]=1;
+      else if(check_release && shared_sd && drive_words[i*stride+j/32][j%32] &&
+              v!==outgoing[i*stride+j/32][j%32]) fault[0]=1;
     end
     offsets.push_back(captured.size());
     flags.push_back(fault);

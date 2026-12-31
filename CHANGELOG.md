@@ -101,3 +101,7 @@ See [Combine variable slot formats with per-channel I2S capture and playback](sp
 ## Slot FIFO policies
 
 See [Configure I2S slot FIFO policies and admit playback groups atomically](spec/slot_fifo_policy.md). Runtime qualification remains NOT_RUN.
+
+## Shared data direction
+
+See [Drive shared TDM data only in configured forward bit windows](spec/shared_data.md). Runtime qualification remains NOT_RUN.

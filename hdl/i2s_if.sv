@@ -5,6 +5,8 @@ interface i2s_if(input logic clk, rst_n);
   logic bclk;
   logic ws;
   logic sd;
+  // Use the output enable when wiring a shared data net.
+  bit shared_sd=0,sd_oe=1;
   wire sd_in;
   modport peer(input bclk, ws, sd, output sd_in);
   task automatic tick(); @(negedge clk); endtask
@@ -39,13 +41,14 @@ interface i2s_if(input logic clk, rst_n);
   endtask
 
   task automatic idle();
-    bclk=invert_bclk; sd=0; ws=idle_ws; phase_acc=0;
+    bclk=invert_bclk; sd=0; sd_oe=!shared_sd; ws=idle_ws; phase_acc=0;
   endtask
   task automatic transfer(
     input bit [15:0] left,
     input bit [15:0] right,
     output logic [31:0] result);
     result='0;
+    sd_oe=1;
     if(ws==1) begin ws=0; capture_phase(); launch_phase(); end
     for(int i=31;i>=0;i--) begin
       sd=(i>=16)?left[i-16]:right[i];

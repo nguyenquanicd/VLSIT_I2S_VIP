@@ -39,3 +39,7 @@ See [Decode and respond to independent I2S and TDM slot formats per frame](mixed
 ## Mixed slot FIFOs
 
 See [Combine variable slot formats with per-channel I2S capture and playback](mixed_fifo.md). Runtime qualification remains NOT_RUN.
+
+## Shared data direction
+
+See [Drive shared TDM data only in configured forward bit windows](shared_data.md). Runtime qualification remains NOT_RUN.

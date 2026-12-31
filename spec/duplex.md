@@ -53,3 +53,7 @@ See [shared slot decoding](shared_formats.md) for separate peer widths, alignmen
 ## Independent channel buffering
 
 See [slot FIFOs and WS recovery](channel_fifo.md) for playback underruns, capture overflow and optional synchronization checks.
+
+## Shared data direction
+
+See [Drive shared TDM data only in configured forward bit windows](shared_data.md). Runtime qualification remains NOT_RUN.
