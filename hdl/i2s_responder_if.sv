@@ -127,6 +127,9 @@ interface i2s_responder_if  (
   sample_t previous[int unsigned];
   typedef int unsigned widths_t[$];
   widths_t playback_width[int unsigned],record_width[int unsigned];
+  typedef longint unsigned frame_queue_t[$];
+  frame_queue_t record_frame[int unsigned];
+  longint unsigned capture_frame=0;
   int unsigned previous_width[int unsigned];
   longint unsigned underruns[int unsigned],overruns[int unsigned],sync_errors;
   int unsigned playback_depth,record_depth,sync_width;
@@ -210,6 +213,34 @@ interface i2s_responder_if  (
     if(!recorded.exists(channel) || !recorded[channel].size()) return 0;
     words=recorded[channel].pop_front();
     width=record_width[channel].pop_front();
+    void'(record_frame[channel].pop_front());
+    return 1;
+  endfunction
+
+  function automatic bit pop_group(input int unsigned channels[$],
+      output int unsigned widths[$],output sample_t words,
+      output longint unsigned frames[$],input bit same_frame=0);
+    bit seen[int unsigned];
+    longint unsigned first_frame;
+    widths.delete(); words.delete(); frames.delete();
+    if(!channels.size()) return 0;
+    foreach(channels[i]) begin
+      int unsigned channel;
+      channel=channels[i];
+      if($isunknown(channel) || seen.exists(channel) ||
+         !recorded.exists(channel) || !recorded[channel].size()) return 0;
+      seen[channel]=1;
+      if(i==0) first_frame=record_frame[channel][0];
+      else if(same_frame && record_frame[channel][0]!=first_frame) return 0;
+    end
+    foreach(channels[i]) begin
+      sample_t one;
+      int unsigned width;
+      frames.push_back(record_frame[channels[i]][0]);
+      void'(pop_sample(channels[i],width,one));
+      widths.push_back(width);
+      foreach(one[j]) words.push_back(one[j]);
+    end
     return 1;
   endfunction
 
@@ -257,6 +288,7 @@ interface i2s_responder_if  (
   endfunction
 
   function automatic void store_stream(input packet q,input int unsigned stride);
+    capture_frame++;
     for(int i=0;i<slots;i++) if(q.mask[i/32][i%32]) begin
       sample_t words;
       int unsigned width,capacity;
@@ -264,15 +296,19 @@ interface i2s_responder_if  (
       capacity=channel_policy.exists(i)?channel_policy[i].capture_limit:record_depth;
       overwrite=channel_policy.exists(i)?channel_policy[i].overwrite:overwrite_oldest;
       width=q.formats.size()?q.formats[i].forward_bits:sample_bits;
-      if(!recorded.exists(i)) begin recorded[i]={}; record_width[i]={}; end
+      if(!recorded.exists(i)) begin
+        recorded[i]={}; record_width[i]={}; record_frame[i]={};
+      end
       if(recorded[i].size()>=capacity) begin
         q.overflowed[i/32][i%32]=1; overruns[i]++;
         if(!overwrite) continue;
         void'(recorded[i].pop_front()); void'(record_width[i].pop_front());
+        void'(record_frame[i].pop_front());
       end
       words.delete();
       for(int j=0;j<(width+31)/32;j++) words.push_back(q.data[i*stride+j]);
       record_width[i].push_back(width);
+      record_frame[i].push_back(capture_frame);
       recorded[i].push_back(words);
     end
   endfunction
@@ -433,7 +469,7 @@ interface i2s_responder_if  (
       disable fork;
       idle();
       previous.delete(); recorded.delete(); playback.delete();
-      previous_width.delete(); record_width.delete(); playback_width.delete();
+      previous_width.delete(); record_width.delete(); playback_width.delete(); record_frame.delete();
       if(stream_mode) slot_plans.delete();
       reset_epoch++;
       if(flush_on_reset) discard_queued();

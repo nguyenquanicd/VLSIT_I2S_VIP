@@ -50,6 +50,10 @@ class i2s_responder extends uvm_component;
   function bit push_return(int unsigned channel,input logic [31:0] words[$]);
     return vif.push_return(channel,words);
   endfunction
+  function bit pop_group(input int unsigned channels[$],output int unsigned widths[$],
+      output logic [31:0] words[$],output longint unsigned frames[$],input bit same_frame=0);
+    return vif.pop_group(channels,widths,words,frames,same_frame);
+  endfunction
   function bit pop_capture(int unsigned channel,output logic [31:0] words[$]);
     return vif.pop_capture(channel,words);
   endfunction

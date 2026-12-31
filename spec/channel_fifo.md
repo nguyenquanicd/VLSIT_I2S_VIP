@@ -52,3 +52,7 @@ See [Combine variable slot formats with per-channel I2S capture and playback](mi
 ## Slot FIFO policies
 
 See [Configure I2S slot FIFO policies and admit playback groups atomically](slot_fifo_policy.md). Runtime qualification remains NOT_RUN.
+
+## Atomic capture groups
+
+See [Pop I2S capture samples atomically across selected slots](capture_groups.md). Runtime qualification remains NOT_RUN.

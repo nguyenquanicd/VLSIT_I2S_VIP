@@ -21,3 +21,7 @@ The pin and UVM responder expose the same methods. The example assumes four conf
 
 
 Runtime qualification remains NOT_RUN.
+
+## Atomic capture groups
+
+See [Pop I2S capture samples atomically across selected slots](capture_groups.md). Runtime qualification remains NOT_RUN.

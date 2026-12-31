@@ -105,3 +105,7 @@ See [Configure I2S slot FIFO policies and admit playback groups atomically](spec
 ## Shared data direction
 
 See [Drive shared TDM data only in configured forward bit windows](spec/shared_data.md). Runtime qualification remains NOT_RUN.
+
+## Atomic capture groups
+
+See [Pop I2S capture samples atomically across selected slots](spec/capture_groups.md). Runtime qualification remains NOT_RUN.
