@@ -52,9 +52,11 @@
     "i2s_tdm_frame_seq",
     "i2s_chain_seq",
     "i2s_tdm_stream_seq",
-    "i2s_tdm_duplex_seq"
+    "i2s_tdm_duplex_seq",
+    "i2s_tdm_shared_seq"
   ],
   "monitor_extension": "Word-select alignment",
   "responder_api": "post_key",
-  "responder_policy": "Slot-mask-specific frames"
+  "responder_policy": "Slot-mask-specific frames",
+  "shared_formats": "Mixed return widths, alignment and bit order per responder with ownership and line diagnostics"
 }

@@ -111,3 +111,86 @@ task automatic tdm_duplex(input int unsigned channels,width,slot_width,sync_bits
   end
   sd=0; ws=inverted^(sync_bits==0); status=0;
 endtask
+
+
+// Full-slot samples are packed in chronological order, first bit at bit 0.
+// An empty raw queue requests layout only, without clocking the link.
+function automatic int unsigned decode_slot_returns(input int unsigned channels,slot_width,
+    input int unsigned widths[$],input bit rights[$],lsbs[$],input bit [31:0] routes[$],
+    input bit check_release,input logic [31:0] raw[$],output int owners[$],
+    output int unsigned offsets[$],output logic [31:0] captured[$],output bit [2:0] flags[$]);
+  int unsigned stride,groups,frames,per_frame;
+  int map_q[$];
+  int unsigned starts[$];
+  bit bad;
+  owners.delete(); offsets.delete(); captured.delete(); flags.delete();
+  if(!channels || !slot_width || slot_width>32'h7fffffff || !widths.size() ||
+     widths.size()!=rights.size() || widths.size()!=lsbs.size()) return 1;
+  groups=(channels-1)/32+1; stride=(slot_width-1)/32+1;
+  if(64'(groups)*widths.size()!=routes.size() || 64'(channels)*stride>=32'h7fffffff) return 1;
+  per_frame=channels*stride;
+  if(raw.size()%per_frame) return 1;
+  frames=raw.size()/per_frame;
+  foreach(widths[i]) if(!widths[i] || widths[i]>slot_width) return 1;
+  starts.push_back(0);
+  for(int ch=0;ch<channels;ch++) begin
+    int src;
+    src=-1;
+    foreach(widths[i]) if(routes[i*groups+ch/32][ch%32]) begin
+      if(src>=0) return 2;
+      src=i;
+    end
+    map_q.push_back(src);
+    if(src<0) starts.push_back(starts[$]);
+    else starts.push_back(starts[$]+(widths[src]-1)/32+1);
+  end
+  owners=map_q; offsets=starts;
+  bad=0;
+  for(int f=0;f<frames;f++) begin
+    foreach(map_q[ch]) begin
+      int src,first,n,base;
+      bit [2:0] fault;
+      src=map_q[ch]; fault=0; first=0; n=0;
+      base=captured.size();
+      if(src>=0) begin
+        n=widths[src];
+        if(rights[src]) first=slot_width-n;
+        repeat(starts[ch+1]-starts[ch]) captured.push_back(0);
+      end
+      for(int j=0;j<slot_width;j++) begin
+        logic sample_bit;
+        int idx;
+        sample_bit=raw[(f*channels+ch)*stride+j/32][j%32];
+        if(j<first || j>=first+n) begin
+          if(check_release && sample_bit!==1'bz) fault[2]=1;
+          continue;
+        end
+        idx=lsbs[src]?j-first:n-1-(j-first);
+        captured[base+idx/32][idx%32]=sample_bit;
+        if(sample_bit===1'bx) fault[0]=1;
+        if(sample_bit===1'bz) fault[1]=1;
+      end
+      flags.push_back(fault);
+      if(fault) bad=1;
+    end
+  end
+  return bad?3:0;
+endfunction
+
+task automatic tdm_shared(input int unsigned channels,width,slot_width,sync_bits,
+    input bit delayed,inverted,right_align,lsb,
+    input bit [31:0] masks[$],input logic [31:0] samples[$],
+    input int unsigned widths[$],input bit rights[$],lsbs[$],input bit [31:0] routes[$],
+    input bit check_release,output int owners[$],output int unsigned offsets[$],
+    output logic [31:0] captured[$],output bit [2:0] flags[$],output int unsigned status);
+  logic [31:0] raw[$];
+  bit [31:0] all_slots[$];
+  status=decode_slot_returns(channels,slot_width,widths,rights,lsbs,routes,check_release,
+                             raw,owners,offsets,captured,flags);
+  if(status) return;
+  tdm_duplex(channels,width,slot_width,sync_bits,delayed,inverted,right_align,lsb,
+             masks,samples,slot_width,0,1,all_slots,raw,status);
+  if(status) return;
+  status=decode_slot_returns(channels,slot_width,widths,rights,lsbs,routes,check_release,
+                             raw,owners,offsets,captured,flags);
+endtask

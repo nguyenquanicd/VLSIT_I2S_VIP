@@ -38,3 +38,7 @@ See [independent sample formats and full-width frame policies](duplex.md).
 ## BCLK and slot ownership
 
 See [audio clock and shared return configuration](clock_slots.md) for edge selection, rational phase lengths and high-impedance slots.
+
+## Mixed return formats
+
+See [shared slot decoding](shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.

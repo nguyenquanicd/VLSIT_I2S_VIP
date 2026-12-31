@@ -21,3 +21,7 @@ The setup and hold intervals count reference cycles in units of 1/divisor. Each 
 Wire each responder output to the same resolved tri net and connect that net to sd_in. Set release_unused on every shared responder. Give each one a disjoint return_masks allocation and configure the controller and monitor for the union. With separate_return disabled, the capture mask also controls return slots. A released responder drives Z while idle, outside its sample bits and in excluded slots. It releases the last sample on the following launch edge. With release_unused cleared the responder keeps the legacy zero padding.
 
 Prequeue replies before sync. A missing nonblocking reply supplies zeros in owned sample positions. Multiple active drivers can resolve to X. Undriven samples can read Z. Capture uses four-state storage. This digital bus model does not specify physical turnaround margins. Runtime qualification is deferred.
+
+## Mixed return formats
+
+See [shared slot decoding](shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.
