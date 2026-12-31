@@ -12,6 +12,10 @@ class i2s_responder extends uvm_component;
     if(!uvm_config_db #(virtual i2s_responder_if)::get(this,"","vif",vif))
       `uvm_fatal("VIF","Missing i2s_responder_if")
   endfunction
+  function bit post_slots(input i2s_responder_pkg::frame_format_t formats,
+      input logic [31:0] words[$]);
+    return vif.post_slots(formats,words);
+  endfunction
   task post(i2s_responder_pkg::packet response);
     i2s_responder_pkg::packet snapshot;
     if(response==null) `uvm_fatal("REPLY","Null policy packet")

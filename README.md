@@ -96,3 +96,7 @@ See [slot FIFOs and WS recovery](spec/channel_fifo.md) for playback underruns, c
 ## Continuous mixed formats
 
 See [slot_stream](spec/slot_stream.md) for independent TX and RX formats and enables per frame and slot. Qualification remains NOT_RUN.
+
+## Mixed slot peers
+
+See [Decode and respond to independent I2S and TDM slot formats per frame](spec/mixed_peers.md). Runtime qualification remains NOT_RUN.

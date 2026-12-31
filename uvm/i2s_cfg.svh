@@ -15,6 +15,13 @@ class i2s_cfg extends uvm_object;
   int unsigned monitor_sync_bits=1;
   int unsigned drain_time_ns=0,decode_limit=200000;
   bit trace_en=0,en_monitor_ap=1,en_cov=1;
+  i2s_responder_pkg::frame_format_t format_queue[$];
+  bit flush_formats_on_reset;
+  function bit queue_formats(input i2s_responder_pkg::frame_format_t formats);
+    if(!i2s_responder_pkg::valid_frame(monitor_slots,monitor_slot_bits,formats)) return 0;
+    format_queue.push_back(formats);
+    return 1;
+  endfunction
   virtual function void validate();
     if(separate_return && (!return_bits || return_bits>monitor_slot_bits ||
        64'(monitor_slots)*((return_bits-1)/32+1)>32'h7fffffff ||

@@ -40,3 +40,7 @@ The packet starved and overflowed masks have one bit per slot in low-first 32-bi
 With WS validation enabled, code 2 marks a partial frame. sync_slot and sync_bit identify the first mismatched capture edge, count gives the number of completed slots and sync_errors increments. The partial frame remains visible in requests. It contributes no samples to the capture FIFOs. The responder waits for the next frame sync edge. At the last delayed bit either a next-frame indication or idle is allowed. Validation requires BCLK edges and cannot detect a stopped clock without an external timeout.
 
 Reset clears playback, recorded and repeat history. Configuration and cumulative counters persist. Runtime qualification remains NOT_RUN.
+
+## Mixed slot peers
+
+See [Decode and respond to independent I2S and TDM slot formats per frame](mixed_peers.md). Runtime qualification remains NOT_RUN.

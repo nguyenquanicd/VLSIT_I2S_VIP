@@ -31,3 +31,7 @@ The example sends two frames. The 40-bit slot consumes two words. RX offsets are
 ```
 
 Runtime qualification remains NOT_RUN.
+
+## Mixed slot peers
+
+See [Decode and respond to independent I2S and TDM slot formats per frame](mixed_peers.md). Runtime qualification remains NOT_RUN.

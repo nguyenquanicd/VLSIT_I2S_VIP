@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 package i2s_responder_pkg;
   timeunit 1ns; timeprecision 1ps;
+  typedef struct packed {
+    int unsigned forward_bits,reverse_bits;
+    bit forward_right,forward_lsb,reverse_right,reverse_lsb;
+  } slot_format_t;
+  typedef slot_format_t frame_format_t[$];
+
+  function automatic bit valid_frame(input int unsigned channels,width,
+      input frame_format_t formats);
+    if(!channels || !width || width>32'h7fffffff || channels!=formats.size() ||
+       64'(channels)*((width-1)/32+1)>32'h7fffffff) return 0;
+    foreach(formats[i])
+      if(formats[i].forward_bits>width || formats[i].reverse_bits>width) return 0;
+    return 1;
+  endfunction
+
   class packet;
+    frame_format_t formats;
+    int unsigned slot_stride;
     longint unsigned ticket;
     int unsigned epoch;
     bit needs_reply;
@@ -115,7 +132,7 @@ interface i2s_responder_if  (
 
   function automatic void configure_streams(input int unsigned play_limit,record_limit,
       input bit overwrite=0,validate_sync=0,input int unsigned pulse_width=1);
-    if(running || !play_limit || !record_limit || !slots || !slot_bits ||
+    if(running || slot_plans.size() || !play_limit || !record_limit || !slots || !slot_bits ||
        (validate_sync && (tdm?(!pulse_width || pulse_width>=64'(slots)*slot_bits):slots!=2)))
       $fatal(1,"Invalid I2S stream configuration");
     playback_depth=play_limit; record_depth=record_limit;
@@ -192,6 +209,27 @@ interface i2s_responder_if  (
     return ws===(level^invert_ws);
   endfunction
 
+  packet slot_plans[$];
+  // Expand compact playback into constant-stride storage outside BCLK activity.
+  function automatic bit post_slots(input frame_format_t formats,input sample_t words);
+    packet plan;
+    int unsigned cursor,stride;
+    if(stream_mode || !valid_frame(slots,slot_bits,formats)) return 0;
+    plan=new(); plan.formats=formats;
+    cursor=0; stride=(slot_bits-1)/32+1;
+    plan.slot_stride=stride;
+    foreach(formats[i]) begin
+      int unsigned chunks;
+      chunks=(formats[i].reverse_bits+31)/32;
+      if(cursor+chunks>words.size()) return 0;
+      for(int k=0;k<stride;k++) plan.data.push_back(k<chunks?words[cursor+k]:0);
+      cursor+=chunks;
+    end
+    if(cursor!=words.size()) return 0;
+    slot_plans.push_back(plan);
+    return 1;
+  endfunction
+
   task automatic respond();
     packet q,r;
     int unsigned chunks,tx_bits,tx_chunks;
@@ -222,29 +260,51 @@ interface i2s_responder_if  (
       q.side.push_back(reverse[i]);
     end
     key=route_key(slots,forward,reverse);
-    if(stream_mode) r=prepare_stream(q,tx_chunks,reverse);
+    if(slot_plans.size()) begin
+      r=slot_plans.pop_front();
+      if(!valid_frame(slots,slot_bits,r.formats) || r.slot_stride!=(slot_bits-1)/32+1)
+        $fatal(1,"I2S geometry changed after posting");
+      q.formats=r.formats; q.slot_stride=r.slot_stride;
+      chunks=r.slot_stride; tx_chunks=chunks;
+      foreach(q.mask[i]) begin q.mask[i]=0; q.side[i]=0; reverse[i]=0; end
+      foreach(q.formats[i]) begin
+        q.mask[i/32][i%32]=q.formats[i].forward_bits!=0;
+        reverse[i/32][i%32]=q.formats[i].reverse_bits!=0;
+        q.side[i/32]=reverse[i/32];
+      end
+    end else if(stream_mode) r=prepare_stream(q,tx_chunks,reverse);
     else if(by_route.exists(key)) begin
       r=by_route[key].pop_front();
       if(!by_route[key].size()) by_route.delete(key);
     end else if(slots>32) next_reply(r);
     else if(!take_key(q.mask[0],r)) next_reply(r);
     for(int slot=0;slot<slots;slot++) begin
-      bit enabled;
+      bit enabled,rx_right,rx_lsb,tx_right,tx_lsb;
+      int unsigned rx_bits;
+      rx_bits=sample_bits; rx_right=right_justified; rx_lsb=lsb_first;
+      tx_right=separate_return?return_right:right_justified;
+      tx_lsb=separate_return?return_lsb:lsb_first;
+      if(q.formats.size()) begin
+        rx_bits=q.formats[slot].forward_bits;
+        tx_bits=q.formats[slot].reverse_bits;
+        rx_right=q.formats[slot].forward_right; rx_lsb=q.formats[slot].forward_lsb;
+        tx_right=q.formats[slot].reverse_right; tx_lsb=q.formats[slot].reverse_lsb;
+      end
       enabled=q.mask[slot/32][slot%32];
       repeat(chunks) q.data.push_back(0);
       for(int j=0;j<slot_bits;j++) begin
         int pos,index,word_no;
-        pos=j-(right_justified?slot_bits-sample_bits:0);
-        index=lsb_first?pos:int'(sample_bits)-pos-1;
+        pos=j-(rx_right?slot_bits-rx_bits:0);
+        index=rx_lsb?pos:int'(rx_bits)-pos-1;
         word_no=slot*chunks+index/32;
         sd_return=release_unused?1'bz:1'b0;
         if(stream_mode && q.side[slot/32][slot%32] && !reverse[slot/32][slot%32])
           sd_return=1'bz;
         if(reverse[slot/32][slot%32]) begin
           int tx_pos,tx_index;
-          tx_pos=j-((separate_return?return_right:right_justified)?slot_bits-tx_bits:0);
+          tx_pos=j-(tx_right?slot_bits-tx_bits:0);
           if(tx_pos>=0 && tx_pos<tx_bits) begin
-            tx_index=(separate_return?return_lsb:lsb_first)?tx_pos:int'(tx_bits)-tx_pos-1;
+            tx_index=tx_lsb?tx_pos:int'(tx_bits)-tx_pos-1;
             sd_return=(r.word(slot*tx_chunks+tx_index/32)>>(tx_index%32))&1;
           end
         end
@@ -256,7 +316,7 @@ interface i2s_responder_if  (
           sd_return=release_unused?1'bz:1'b0;
           return;
         end
-        if(enabled && pos>=0 && pos<sample_bits) q.data[word_no][index%32]=sd;
+        if(enabled && pos>=0 && pos<rx_bits) q.data[word_no][index%32]=sd;
         if(j+1<slot_bits || slot+1<slots) wait_launch();
         else if(one_bit_delay) pending_sync=(ws===(tdm^invert_ws));
       end
@@ -304,7 +364,7 @@ interface i2s_responder_if  (
   endtask
   function automatic void discard_queued();
     packet old;
-    by_key.delete(); by_route.delete();
+    by_key.delete(); by_route.delete(); slot_plans.delete();
     while(requests.try_get(old)) begin end
     while(replies.try_get(old)) begin end
 

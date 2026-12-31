@@ -51,3 +51,7 @@ See [independent sample formats and full-width frame policies](duplex.md).
 ## Mixed return formats
 
 See [shared slot decoding](shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.
+
+## Mixed slot peers
+
+See [Decode and respond to independent I2S and TDM slot formats per frame](mixed_peers.md). Runtime qualification remains NOT_RUN.
