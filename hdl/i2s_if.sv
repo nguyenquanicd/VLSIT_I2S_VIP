@@ -5,10 +5,12 @@ interface i2s_if(input logic clk, rst_n);
   logic bclk;
   logic ws;
   logic sd;
+  i2s_codec_clock_if codec_clock(clk,rst_n);
+  wire mclk=codec_clock.mclk;
   // Use the output enable when wiring a shared data net.
   bit shared_sd=0,sd_oe=1;
   wire sd_in;
-  modport peer(input bclk, ws, sd, output sd_in);
+  modport peer(input bclk, ws, sd, mclk, output sd_in);
   task automatic tick(); @(negedge clk); endtask
   task automatic sample_edge(); @(posedge clk); endtask
 
@@ -24,6 +26,16 @@ interface i2s_if(input logic clk, rst_n);
     setup_units=setup_length; hold_units=hold_length; time_divisor=divisor;
     phase_acc=0;
     return 1;
+  endfunction
+  function automatic bit configure_mclk_for_frame(input int unsigned channels,slot_width,mclk_fs);
+    longint unsigned bits_per_frame,units_per_bit,period_num,period_den;
+    if(!channels || !slot_width || !mclk_fs || !time_divisor) return 0;
+    bits_per_frame=64'(channels)*slot_width;
+    units_per_bit=64'(setup_units)+hold_units;
+    if(!units_per_bit || bits_per_frame>64'hffffffffffffffff/units_per_bit) return 0;
+    period_num=bits_per_frame*units_per_bit;
+    period_den=64'(time_divisor)*mclk_fs;
+    return codec_clock.configure(period_num,period_den);
   endfunction
   task automatic phase_wait(input int unsigned units);
     longint unsigned cycles;

@@ -22,6 +22,10 @@ Wire each responder output to the same resolved tri net and connect that net to 
 
 Prequeue replies before sync. A missing nonblocking reply supplies zeros in owned sample positions. Multiple active drivers can resolve to X. Undriven samples can read Z. Capture uses four-state storage. This digital bus model does not specify physical turnaround margins. Runtime qualification is deferred.
 
+## Codec master clock
+
+See [Codec MCLK for I2S and TDM](codec_mclk.md) for continuous MCLK generation from the configured frame ratio and passive MCLK/BCLK measurement.
+
 ## Mixed return formats
 
 See [shared slot decoding](shared_formats.md) for separate peer widths, alignment, bit order and per-slot line diagnostics.
