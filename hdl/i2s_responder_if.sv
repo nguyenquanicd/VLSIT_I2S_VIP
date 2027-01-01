@@ -77,16 +77,53 @@ interface i2s_responder_if  (
   bit invert_bclk;
   bit release_unused;
   bit launch_consumed;
+  time bclk_edge_timeout=0;
+  longint unsigned bclk_timeouts=0;
+
   task automatic wait_capture();
     if(invert_bclk) @(negedge bclk); else @(posedge bclk);
   endtask
   task automatic wait_launch();
     if(invert_bclk) @(posedge bclk); else @(negedge bclk);
   endtask
+  task automatic wait_serial_edge(input bit capture,output bit stalled);
+    bit seen;
+    stalled=0;
+    if(!bclk_edge_timeout) begin
+      if(capture) wait_capture();
+      else wait_launch();
+      return;
+    end
+    seen=0;
+    fork begin
+      fork
+        begin
+          if(capture) wait_capture();
+          else wait_launch();
+          seen=1;
+        end
+        begin
+          #(bclk_edge_timeout);
+          #0;
+        end
+      join_any
+      disable fork;
+    end join
+    stalled=!seen;
+  endtask
+
   bit pending_sync;
   task automatic idle();
     sd_return=release_unused?1'bz:1'b0;
     pending_sync=0; launch_consumed=0;
+  endtask
+
+  task automatic report_bclk_timeout(input packet frame,input int unsigned slot,position);
+    frame.code=3; frame.count=slot;
+    frame.sync_slot=slot; frame.sync_bit=position;
+    bclk_timeouts++;
+    idle();
+    notify_request(frame);
   endtask
 
   bit right_justified,lsb_first,invert_ws;
@@ -414,7 +451,7 @@ interface i2s_responder_if  (
     int unsigned chunks,tx_bits,tx_chunks;
     bit [31:0] forward[$],reverse[$];
     playback_retirement_t deferred[$];
-    bit deferred_layout;
+    bit deferred_layout,stalled;
     string key;
     tx_bits=separate_return?return_bits:sample_bits;
     if(!tx_bits || tx_bits>slot_bits || 64'(slots)*((tx_bits-1)/32+1)>32'h7fffffff ||
@@ -430,9 +467,12 @@ interface i2s_responder_if  (
       if(tdm^invert_ws) @(posedge ws); else @(negedge ws);
     end
     pending_sync=0;
-    if(one_bit_delay && !launch_consumed) wait_launch();
-    launch_consumed=0;
     q=new();
+    if(one_bit_delay && !launch_consumed) begin
+      wait_serial_edge(0,stalled);
+      if(stalled) begin report_bclk_timeout(q,0,0); return; end
+    end
+    launch_consumed=0;
     for(int i=0;i<(slots-1)/32+1;i++)
       q.mask.push_back(slot_masks.size()?slot_masks[i]:(i==0?active_slot_mask:'1));
     foreach(q.mask[i]) begin
@@ -495,7 +535,8 @@ interface i2s_responder_if  (
             sd_return=(r.word(slot*tx_chunks+tx_index/32)>>(tx_index%32))&1;
           end
         end
-        wait_capture();
+        wait_serial_edge(1,stalled);
+        if(stalled) begin report_bclk_timeout(q,slot,j); return; end
         if(stream_mode && check_sync && !sync_valid(slot,j)) begin
           q.code=2; q.sync_slot=slot; q.sync_bit=j; q.count=slot;
           sync_errors++; notify_request(q);
@@ -504,8 +545,13 @@ interface i2s_responder_if  (
           return;
         end
         if(enabled && pos>=0 && pos<rx_bits) q.data[word_no][index%32]=sd;
-        if(j+1<slot_bits || slot+1<slots) wait_launch();
-        else if(one_bit_delay) pending_sync=(ws===(tdm^invert_ws));
+        if(j+1<slot_bits || slot+1<slots) begin
+          wait_serial_edge(0,stalled);
+          if(stalled) begin
+            report_bclk_timeout(q,slot+(j+1==slot_bits),(j+1)%slot_bits);
+            return;
+          end
+        end else if(one_bit_delay) pending_sync=(ws===(tdm^invert_ws));
       end
     end
     q.count=slots;
@@ -518,7 +564,8 @@ interface i2s_responder_if  (
     if(release_unused) begin
       // Hold the final bit through capture, then release on the next
       // launch edge even if the responder blocks waiting for a reply.
-      wait_launch();
+      wait_serial_edge(0,stalled);
+      if(stalled) begin idle(); return; end
       sd_return=1'bz;
       if(one_bit_delay) launch_consumed=pending_sync;
       else pending_sync=(ws===(tdm^invert_ws));

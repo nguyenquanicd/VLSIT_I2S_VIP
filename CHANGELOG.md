@@ -1,5 +1,7 @@
 # Unreleased
 
+Added optional BCLK gap detection and mid-frame recovery for I²S and TDM responders and passive decoding.
+
 Initial unverified initiator and pin monitor preview.
 
 ## Unreleased block API

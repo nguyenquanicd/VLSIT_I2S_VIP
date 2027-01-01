@@ -37,7 +37,7 @@ pop_capture(channel,words) returns false and clears words when empty. A complete
 
 The packet starved and overflowed masks have one bit per slot in low-first 32-bit groups. The side mask describes configured return slots even during a high-impedance underrun. Interface counters underruns and overruns are indexed by channel.
 
-With WS validation enabled, code 2 marks a partial frame. sync_slot and sync_bit identify the first mismatched capture edge, count gives the number of completed slots and sync_errors increments. The partial frame remains visible in requests. It contributes no samples to the capture FIFOs. The responder waits for the next frame sync edge. At the last delayed bit either a next-frame indication or idle is allowed. Validation requires BCLK edges and cannot detect a stopped clock without an external timeout.
+With WS validation enabled, code 2 marks a partial frame. sync_slot and sync_bit identify the first mismatched capture edge, count gives the number of completed slots and sync_errors increments. The partial frame remains visible in requests. It contributes no samples to the capture FIFOs. The responder waits for the next frame sync edge. At the last delayed bit either a next-frame indication or idle is allowed. Use the [BCLK gap timeout](bclk_gap_timeout.md) to report and recover from a mid-frame clock stop.
 
 Reset clears playback, recorded and repeat history. Configuration and cumulative counters persist. Runtime qualification remains NOT_RUN.
 

@@ -14,6 +14,7 @@ class i2s_cfg extends uvm_object;
   bit [31:0] monitor_masks[$];
   int unsigned monitor_sync_bits=1;
   int unsigned drain_time_ns=0,decode_limit=200000;
+  time monitor_bclk_gap_timeout=0;
   bit trace_en=0,en_monitor_ap=1,en_cov=1;
   i2s_responder_pkg::frame_format_t format_queue[$];
   bit flush_formats_on_reset;

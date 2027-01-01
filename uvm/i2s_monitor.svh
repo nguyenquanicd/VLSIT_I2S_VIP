@@ -179,6 +179,7 @@ class i2s_monitor extends uvm_monitor;
 
   transfer_t frame;
   logic prev_bclk,prev_ws;
+  realtime last_capture_ns;
   int slot,pos;
   function void flush_decoder();
     frame=null; prev_bclk=0; prev_ws=!(cfg.monitor_tdm^cfg.monitor_invert_ws); slot=0; pos=0;
@@ -186,7 +187,7 @@ class i2s_monitor extends uvm_monitor;
 
   function void new_frame();
     if(frame!=null) begin frame.malformed=1; publish(frame); end
-    frame=begin_transfer("frame");
+    frame=begin_transfer("frame"); last_capture_ns=$realtime;
     frame.forward_width=cfg.monitor_width;
     frame.return_width=cfg.separate_return?cfg.return_bits:cfg.monitor_width;
     frame.chunks_per_sample=(cfg.monitor_width-1)/32+1;
@@ -227,7 +228,14 @@ class i2s_monitor extends uvm_monitor;
     normalized=p.bclk ^ cfg.vif.invert_bclk;
     rise=prev_bclk===0 && normalized===1;
     prev_bclk=normalized;
+    if(frame!=null && cfg.monitor_bclk_gap_timeout &&
+       ($realtime-last_capture_ns>cfg.monitor_bclk_gap_timeout ||
+        (!rise && $realtime-last_capture_ns>=cfg.monitor_bclk_gap_timeout))) begin
+      frame.malformed=1; frame.reason="BCLK gap timeout";
+      publish(frame); frame=null;
+    end
     if(!rise) return;
+    last_capture_ns=$realtime;
     start_frame=(cfg.monitor_tdm^cfg.monitor_invert_ws)?
        prev_ws===0 && p.ws===1:prev_ws===1 && p.ws===0;
     prev_ws=p.ws;

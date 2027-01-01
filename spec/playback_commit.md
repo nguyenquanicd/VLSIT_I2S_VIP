@@ -2,7 +2,7 @@
 
 Set the final `commit_on_frame_end` argument of `configure_streams` to one. The responder prepares each enabled slot from the current FIFO head at frame start. It holds those entries in their queues until it captures the last scheduled bit and completes the frame. The option applies to fixed and queued slot layouts, including separate capture and return formats.
 
-If WS validation aborts a frame, the reserved playback entries and the queued layout remain available to the next frame. Repeat history changes only for successfully completed playback. On a completed frame, width-mismatched entries follow the slot's existing hold-width policy. Starvation, width diagnostics and capture overflow retain their existing reporting. While reserved, an entry still occupies playback FIFO capacity.
+If WS validation or the BCLK gap timeout aborts a frame, the reserved playback entries and the queued layout remain available to the next frame. Repeat history changes only for successfully completed playback. On a completed frame, width-mismatched entries follow the slot's existing hold-width policy. Starvation, width diagnostics and capture overflow retain their existing reporting. While reserved, an entry still occupies playback FIFO capacity.
 
 The default consumes reservations at frame start. In both modes a hardware reset clears the pending playback and capture queues. An aborted frame can already have driven part of its sample on the wire. The deferred mode preserves the sample so the application can present it again after resynchronizing.
 
