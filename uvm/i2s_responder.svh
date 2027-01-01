@@ -32,6 +32,10 @@ class i2s_responder extends uvm_component;
   function bit queue_formats(input i2s_responder_pkg::frame_format_t formats);
     return vif.queue_formats(formats);
   endfunction
+  function bit queue_stream_fallback(input i2s_responder_pkg::frame_format_t formats,
+      input bit [31:0] fallback_slots[$],input logic [31:0] words[$]);
+    return vif.queue_stream_fallback(formats,fallback_slots,words);
+  endfunction
   function bit push_sample(input int unsigned channel,width,input logic [31:0] words[$]);
     return vif.push_sample(channel,width,words);
   endfunction

@@ -27,3 +27,7 @@ The default consumes reservations at frame start. In both modes a hardware reset
 
 
 Runtime qualification remains NOT_RUN.
+
+## Slot FIFO fallback samples
+
+See [I2S and TDM slot FIFO fallback samples](stream_fallback.md). Runtime qualification remains NOT_RUN.

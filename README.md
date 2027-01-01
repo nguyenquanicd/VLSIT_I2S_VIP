@@ -124,3 +124,7 @@ See [Commit I2S playback samples only after a completed frame](spec/playback_com
 ## Split-slot shared returns
 
 See [Receive independent left and right I2S return windows in one slot](spec/split_slot_returns.md). Runtime qualification remains NOT_RUN.
+
+## Slot FIFO fallback samples
+
+See [I2S and TDM slot FIFO fallback samples](spec/stream_fallback.md). Runtime qualification remains NOT_RUN.

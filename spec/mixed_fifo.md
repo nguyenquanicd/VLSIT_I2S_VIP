@@ -58,3 +58,7 @@ See [Pop I2S capture samples atomically across selected slots](capture_groups.md
 ## Playback commit on frame completion
 
 See [Commit I2S playback samples only after a completed frame](playback_commit.md). Runtime qualification remains NOT_RUN.
+
+## Slot FIFO fallback samples
+
+See [I2S and TDM slot FIFO fallback samples](stream_fallback.md). Runtime qualification remains NOT_RUN.

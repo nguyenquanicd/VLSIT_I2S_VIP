@@ -27,7 +27,7 @@ package i2s_responder_pkg;
     bit write;
     int unsigned delay_cycles,count;
     logic [31:0] data[$],mask[$],side[$];
-    bit [31:0] starved[$],overflowed[$],width_errors[$];
+    bit [31:0] starved[$],overflowed[$],width_errors[$],fallback_mask[$],fallback_used[$];
     int unsigned sync_slot,sync_bit;
     function logic [31:0] word(int unsigned i);
       return i<data.size()?data[i]:0;
@@ -267,10 +267,13 @@ interface i2s_responder_if  (
   endfunction
 
   function automatic packet prepare_stream(input packet q,input int unsigned stride,
-      ref bit [31:0] drive[$],ref playback_retirement_t deferred[$]);
+      ref bit [31:0] drive[$],ref playback_retirement_t deferred[$],input packet plan=null);
     packet r;
     r=new();
-    repeat(q.mask.size()) begin q.starved.push_back(0); q.overflowed.push_back(0); q.width_errors.push_back(0); end
+    repeat(q.mask.size()) begin
+      q.starved.push_back(0); q.overflowed.push_back(0);
+      q.width_errors.push_back(0); q.fallback_used.push_back(0);
+    end
     for(int i=0;i<slots;i++) begin
       sample_t words;
       words.delete();
@@ -289,7 +292,10 @@ interface i2s_responder_if  (
         end
         if(!words.size()) begin
           q.starved[i/32][i%32]=1; underruns[i]++;
-          if(empty_policy.exists(i)) case(empty_policy[i])
+          if(plan!=null && plan.fallback_mask.size() && plan.fallback_mask[i/32][i%32]) begin
+            q.fallback_used[i/32][i%32]=1;
+            for(int k=0;k<(width-1)/32+1;k++) words.push_back(plan.data[i*stride+k]);
+          end else if(empty_policy.exists(i)) case(empty_policy[i])
             1: if(previous.exists(i) && previous_width[i]==width) words=previous[i];
             2: drive[i/32][i%32]=0;
             default: ;
@@ -346,21 +352,46 @@ interface i2s_responder_if  (
     return 1;
   endfunction
   // Expand compact playback into constant-stride storage outside BCLK activity.
-  function automatic bit post_slots(input frame_format_t formats,input sample_t words);
+  function automatic packet build_slot_plan(input frame_format_t formats,input sample_t words,
+                                             input bit [31:0] fallback_slots[$]={});
     packet plan;
     int unsigned cursor,stride;
-    if(stream_mode || !valid_frame(slots,slot_bits,formats)) return 0;
-    plan=new(); plan.formats=formats;
+    if(!valid_frame(slots,slot_bits,formats)) return null;
+    if(fallback_slots.size() && fallback_slots.size()!=(slots-1)/32+1) return null;
+    if(fallback_slots.size() && slots%32 && (fallback_slots[$]>>(slots%32))) return null;
+    plan=new(); plan.formats=formats; plan.fallback_mask=fallback_slots;
     cursor=0; stride=(slot_bits-1)/32+1;
     plan.slot_stride=stride;
     foreach(formats[i]) begin
       int unsigned chunks;
       chunks=(formats[i].reverse_bits+31)/32;
-      if(cursor+chunks>words.size()) return 0;
+      if(fallback_slots.size()) begin
+        if(!fallback_slots[i/32][i%32]) chunks=0;
+        else if(!chunks) return null;
+      end
+      if(cursor+chunks>words.size()) return null;
       for(int k=0;k<stride;k++) plan.data.push_back(k<chunks?words[cursor+k]:0);
       cursor+=chunks;
     end
-    if(cursor!=words.size()) return 0;
+    if(cursor!=words.size()) return null;
+    return plan;
+  endfunction
+
+  function automatic bit post_slots(input frame_format_t formats,input sample_t words);
+    packet plan;
+    if(stream_mode) return 0;
+    plan=build_slot_plan(formats,words);
+    if(plan==null) return 0;
+    slot_plans.push_back(plan);
+    return 1;
+  endfunction
+
+  function automatic bit queue_stream_fallback(input frame_format_t formats,
+      input bit [31:0] fallback_slots[$],input sample_t words);
+    packet plan;
+    if(!stream_mode || !fallback_slots.size()) return 0;
+    plan=build_slot_plan(formats,words,fallback_slots);
+    if(plan==null) return 0;
     slot_plans.push_back(plan);
     return 1;
   endfunction
@@ -411,7 +442,7 @@ interface i2s_responder_if  (
         reverse[i/32][i%32]=q.formats[i].reverse_bits!=0;
         q.side[i/32]=reverse[i/32];
       end
-      if(stream_mode) r=prepare_stream(q,tx_chunks,reverse,deferred);
+      if(stream_mode) r=prepare_stream(q,tx_chunks,reverse,deferred,r);
     end else if(stream_mode) r=prepare_stream(q,tx_chunks,reverse,deferred);
     else if(by_route.exists(key)) begin
       r=by_route[key].pop_front();
