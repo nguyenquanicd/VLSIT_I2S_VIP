@@ -126,50 +126,53 @@ function automatic int unsigned decode_slot_returns(input int unsigned channels,
     input int unsigned widths[$],input bit rights[$],lsbs[$],input bit [31:0] routes[$],
     input bit check_release,input logic [31:0] raw[$],output int owners[$],
     output int unsigned offsets[$],output logic [31:0] captured[$],output bit [2:0] flags[$],
-    input bit allow_split_slots=0);
+    input bit allow_split_slots=0,input int unsigned return_bit_offsets[$]={});
   int unsigned stride,groups,frames,per_frame;
   int map_q[$];
-  int unsigned starts[$],slots_q[$],slot_entries[$],left_end[$],right_start[$];
+  int unsigned starts[$],slots_q[$],slot_entries[$],peer_starts[$];
+  bit [63:0] peer_order[$];
   bit bad;
   longint unsigned next_offset;
   shared_result_slots.delete();
   owners.delete(); offsets.delete(); captured.delete(); flags.delete();
   if(!channels || !slot_width || slot_width>32'h7fffffff || !widths.size() ||
-     widths.size()!=rights.size() || widths.size()!=lsbs.size()) return 1;
+     widths.size()!=rights.size() || widths.size()!=lsbs.size() ||
+     (return_bit_offsets.size() && return_bit_offsets.size()!=widths.size())) return 1;
   groups=(channels-1)/32+1; stride=(slot_width-1)/32+1;
   if(64'(groups)*widths.size()!=routes.size() || 64'(channels)*stride>=32'h7fffffff) return 1;
   per_frame=channels*stride;
   if(raw.size()%per_frame) return 1;
   frames=raw.size()/per_frame;
-  foreach(widths[i]) if($isunknown(widths[i]) || !widths[i] || widths[i]>slot_width) return 1;
+  foreach(widths[i]) begin
+    int unsigned first;
+    if($isunknown(widths[i]) || !widths[i] || widths[i]>slot_width) return 1;
+    first=return_bit_offsets.size()?return_bit_offsets[i]:(rights[i]?slot_width-widths[i]:0);
+    if($isunknown(first) || first>slot_width-widths[i]) return 1;
+    peer_starts.push_back(first);
+    peer_order.push_back({first,32'(i)});
+  end
+  peer_order.sort();
   starts.push_back(0);
   for(int ch=0;ch<channels;ch++) begin
-    int left,right;
-    left=-1; right=-1;
-    foreach(widths[i]) if(routes[i*groups+ch/32][ch%32]) begin
-      if(!allow_split_slots && (left>=0 || right>=0)) return 2;
-      if(rights[i]) begin
-        if(right>=0) return 2;
-        right=i;
-      end else begin
-        if(left>=0) return 2;
-        left=i;
-      end
-    end
-    left_end.push_back(left<0?0:widths[left]);
-    right_start.push_back(right<0?slot_width:slot_width-widths[right]);
-    if(left_end[$]>right_start[$]) return 2;
+    int unsigned covered_until;
+    covered_until=0;
     slot_entries.push_back(map_q.size());
-    if(left>=0) map_q.push_back(left);
-    if(right>=0) map_q.push_back(right);
-    if(left<0 && right<0) map_q.push_back(-1);
-    while(slots_q.size()<map_q.size()) begin
+    foreach(peer_order[k]) begin
       int src;
-      src=map_q[slots_q.size()];
-      next_offset=starts[$];
-      if(src>=0) next_offset+=(widths[src]-1)/32+1;
-      if(next_offset>32'h7fffffff) return 1;
+      src=int'(peer_order[k][31:0]);
+      if(!routes[src*groups+ch/32][ch%32]) continue;
+      if((!allow_split_slots && covered_until!=0) || peer_starts[src]<covered_until)
+        return 2;
+      covered_until=peer_starts[src]+widths[src];
+      next_offset=64'(starts[$])+(widths[src]-1)/32+1;
+      if(next_offset>=32'h7fffffff) return 1;
+      map_q.push_back(src);
       starts.push_back(int'(next_offset));
+      slots_q.push_back(ch);
+    end
+    if(slot_entries[$]==map_q.size()) begin
+      map_q.push_back(-1);
+      starts.push_back(starts[$]);
       slots_q.push_back(ch);
     end
   end
@@ -179,6 +182,24 @@ function automatic int unsigned decode_slot_returns(input int unsigned channels,
   bad=0;
   for(int f=0;f<frames;f++) begin
     for(int ch=0;ch<channels;ch++) begin
+      bit release_fault;
+      int raw_base;
+      release_fault=0;
+      raw_base=(f*channels+ch)*stride;
+      if(check_release) begin
+        int unsigned cursor;
+        cursor=0;
+        for(int w=slot_entries[ch];w<slot_entries[ch+1];w++) begin
+          int src;
+          src=map_q[w];
+          if(src<0) continue;
+          for(int j=cursor;j<peer_starts[src];j++)
+            if(raw[raw_base+j/32][j%32]!==1'bz) release_fault=1;
+          cursor=peer_starts[src]+widths[src];
+        end
+        for(int j=cursor;j<slot_width;j++)
+          if(raw[raw_base+j/32][j%32]!==1'bz) release_fault=1;
+      end
       for(int w=slot_entries[ch];w<slot_entries[ch+1];w++) begin
         int src,first,n,base;
         bit [2:0] fault;
@@ -186,21 +207,19 @@ function automatic int unsigned decode_slot_returns(input int unsigned channels,
         base=captured.size();
         if(src>=0) begin
           n=widths[src];
-          if(rights[src]) first=slot_width-n;
+          first=peer_starts[src];
           repeat(starts[w+1]-starts[w]) captured.push_back(0);
           for(int j=0;j<n;j++) begin
             logic sample_bit;
             int idx,serial_bit;
             serial_bit=first+j; idx=lsbs[src]?j:n-1-j;
-            sample_bit=raw[(f*channels+ch)*stride+serial_bit/32][serial_bit%32];
+            sample_bit=raw[raw_base+serial_bit/32][serial_bit%32];
             captured[base+idx/32][idx%32]=sample_bit;
             if(sample_bit===1'bx) fault[0]=1;
             if(sample_bit===1'bz) fault[1]=1;
           end
         end
-        if(check_release && w==slot_entries[ch])
-          for(int j=left_end[ch];j<right_start[ch];j++)
-            if(raw[(f*channels+ch)*stride+j/32][j%32]!==1'bz) fault[2]=1;
+        if(w==slot_entries[ch]) fault[2]=release_fault;
         flags.push_back(fault);
         if(fault) bad=1;
       end
@@ -215,17 +234,17 @@ task automatic tdm_shared(input int unsigned channels,width,slot_width,sync_bits
     input int unsigned widths[$],input bit rights[$],lsbs[$],input bit [31:0] routes[$],
     input bit check_release,output int owners[$],output int unsigned offsets[$],
     output logic [31:0] captured[$],output bit [2:0] flags[$],output int unsigned status,
-    input bit allow_split_slots=0);
+    input bit allow_split_slots=0,input int unsigned return_bit_offsets[$]={});
   logic [31:0] raw[$];
   bit [31:0] all_slots[$];
   status=decode_slot_returns(channels,slot_width,widths,rights,lsbs,routes,check_release,
-                             raw,owners,offsets,captured,flags,allow_split_slots);
+                             raw,owners,offsets,captured,flags,allow_split_slots,return_bit_offsets);
   if(status) return;
   tdm_duplex(channels,width,slot_width,sync_bits,delayed,inverted,right_align,lsb,
              masks,samples,slot_width,0,1,all_slots,raw,status);
   if(status) return;
   status=decode_slot_returns(channels,slot_width,widths,rights,lsbs,routes,check_release,
-                             raw,owners,offsets,captured,flags,allow_split_slots);
+                             raw,owners,offsets,captured,flags,allow_split_slots,return_bit_offsets);
 endtask
 
 task automatic slot_stream(input int unsigned channels,slot_width,sync_bits,

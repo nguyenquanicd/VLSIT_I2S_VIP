@@ -94,6 +94,7 @@ interface i2s_responder_if  (
   bit [31:0] slot_masks[$];
   bit separate_return,return_right,return_lsb;
   int unsigned return_bits=24;
+  int return_bit_offset=-1;
   bit [31:0] return_masks[$];
   packet by_route[string][$];
 
@@ -343,10 +344,22 @@ interface i2s_responder_if  (
     return ws===(level^invert_ws);
   endfunction
 
+  function automatic bit return_window_fits(input int unsigned width);
+    if ($isunknown(return_bit_offset) || return_bit_offset < -1 || width > slot_bits) return 0;
+    return width==0 || return_bit_offset<0 || unsigned'(return_bit_offset)<=slot_bits-width;
+  endfunction
+
+  function automatic bit valid_slot_plan(input frame_format_t formats);
+    if (!valid_frame(slots,slot_bits,formats)) return 0;
+    foreach (formats[i])
+      if (!return_window_fits(formats[i].reverse_bits)) return 0;
+    return 1;
+  endfunction
+
   packet slot_plans[$];
   function automatic bit queue_formats(input frame_format_t formats);
     packet plan;
-    if(!stream_mode || !valid_frame(slots,slot_bits,formats)) return 0;
+    if(!stream_mode || !valid_slot_plan(formats)) return 0;
     plan=new(); plan.formats=formats; plan.slot_stride=(slot_bits-1)/32+1;
     slot_plans.push_back(plan);
     return 1;
@@ -356,7 +369,7 @@ interface i2s_responder_if  (
                                              input bit [31:0] fallback_slots[$]={});
     packet plan;
     int unsigned cursor,stride;
-    if(!valid_frame(slots,slot_bits,formats)) return null;
+    if(!valid_slot_plan(formats)) return null;
     if(fallback_slots.size() && fallback_slots.size()!=(slots-1)/32+1) return null;
     if(fallback_slots.size() && slots%32 && (fallback_slots[$]>>(slots%32))) return null;
     plan=new(); plan.formats=formats; plan.fallback_mask=fallback_slots;
@@ -428,11 +441,13 @@ interface i2s_responder_if  (
       q.side.push_back(reverse[i]);
     end
     key=route_key(slots,forward,reverse);
+    if(!slot_plans.size() && !return_window_fits(tx_bits))
+      $fatal(1,"Invalid audio return window");
     if(slot_plans.size()) begin
       deferred_layout=stream_mode && commit_playback_on_frame_end;
       if(deferred_layout) r=slot_plans[0];
       else r=slot_plans.pop_front();
-      if(!valid_frame(slots,slot_bits,r.formats) || r.slot_stride!=(slot_bits-1)/32+1)
+      if(!valid_slot_plan(r.formats) || r.slot_stride!=(slot_bits-1)/32+1)
         $fatal(1,"I2S geometry changed after posting");
       q.formats=r.formats; q.slot_stride=r.slot_stride;
       chunks=r.slot_stride; tx_chunks=chunks;
@@ -473,7 +488,8 @@ interface i2s_responder_if  (
           sd_return=1'bz;
         if(reverse[slot/32][slot%32]) begin
           int tx_pos,tx_index;
-          tx_pos=j-(tx_right?slot_bits-tx_bits:0);
+          if (return_bit_offset>=0) tx_pos=j-return_bit_offset;
+          else tx_pos=j-(tx_right?slot_bits-tx_bits:0);
           if(tx_pos>=0 && tx_pos<tx_bits) begin
             tx_index=tx_lsb?tx_pos:int'(tx_bits)-tx_pos-1;
             sd_return=(r.word(slot*tx_chunks+tx_index/32)>>(tx_index%32))&1;

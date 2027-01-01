@@ -121,3 +121,7 @@ See [Receive independent left and right I2S return windows in one slot](spec/spl
 ## Slot FIFO fallback samples
 
 See [I2S and TDM slot FIFO fallback samples](spec/stream_fallback.md). Runtime qualification remains NOT_RUN.
+
+## Explicit shared-slot return windows
+
+Configure independent bit offsets for disjoint return windows and diagnose driven gaps. See [return windows](spec/return_windows.md).

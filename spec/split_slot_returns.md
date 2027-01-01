@@ -33,4 +33,6 @@ Direct `tdm_shared` and `decode_slot_returns` calls accept the split-slot option
 ~~~
 
 
+See [explicit return windows](return_windows.md) for three or more peers, interior windows and checks on multiple gaps.
+
 Runtime qualification remains NOT_RUN.

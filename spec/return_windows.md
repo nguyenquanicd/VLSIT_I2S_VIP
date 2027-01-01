@@ -1,0 +1,9 @@
+# Explicit return windows in an I2S or TDM slot
+
+Use `i2s_tdm_shared_seq` with `p_allow_split_slots=1` and one `p_return_bit_offsets` entry per peer to allocate several disjoint return windows within a physical slot. Offsets count BCLK bit positions from zero at the start of the slot. Each peer uses its offset on the slots selected by its route mask. Window widths and bit order still come from `p_widths` and `p_lsbs`. Keep a `p_rights` entry per peer. Explicit offsets take precedence over left and right alignment. An empty offset queue retains the original alignment rules.
+
+For example, a 48-bit physical slot can carry three peers of widths 12, 8 and 16 at offsets 0, 16 and 30. Set `p_widths='{12,8,16}` and `p_return_bit_offsets='{0,16,30}` and route each peer to the slot. Connect their outputs to the resolved return net. On each responder set `return_bit_offset` to the corresponding offset, enable `release_unused` and match its width, bit order and slot mask. The offset also applies to queued mixed-format replies and channel FIFO playback. Every enabled return format must fit in its physical slot. The responder default `return_bit_offset=-1` retains format-based alignment.
+
+Results are ordered by physical slot and then increasing bit offset. `p_result_slots` and `p_owners` identify each window. `p_offsets` indexes its decoded words within a frame. The X and Z flags are specific to each captured window. With `p_check_release` enabled, any driven leading, interior or trailing gap sets the release flag on the first entry for that slot. For a slot with no peer, the sole entry has owner -1 and the release check covers the whole slot.
+
+The controller rejects geometry errors and overlapping windows before driving clocks. The passive monitor can forward raw slot data to `decode_slot_returns` with the same final offset argument and produces the same layout and line flags.
